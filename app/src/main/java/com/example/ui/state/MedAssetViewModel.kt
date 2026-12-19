@@ -1,0 +1,523 @@
+package com.example.ui.state
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.data.AppNotificationEntity
+import com.example.data.AppPreferences
+import com.example.data.AssetStatus
+import com.example.data.AuditReportExporter
+import com.example.data.BorrowRequestEntity
+import com.example.data.CallLogEntity
+import com.example.data.ChatMessageEntity
+import com.example.data.HospitalTechnician
+import com.example.data.MaintenanceLogEntity
+import com.example.data.MedAssetDatabase
+import com.example.data.MedAssetRepository
+import com.example.data.MedicalAssetEntity
+import com.example.data.PreferencesRepository
+import com.example.data.UserRole
+import com.example.data.defaultTechnicians
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class ActiveCallState(
+    val technician: HospitalTechnician = defaultTechnicians.first(),
+    val assetLabel: String = "Ventilator • AST-001 (ICU)",
+    val durationSeconds: Int = 84,
+    val isMuted: Boolean = false,
+    val isSpeaker: Boolean = true,
+    val isActive: Boolean = false
+)
+
+class MedAssetViewModel(
+    private val repository: MedAssetRepository
+) : ViewModel() {
+
+    val preferences: StateFlow<AppPreferences> = repository.preferences.preferences.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = AppPreferences()
+    )
+
+    val assets: StateFlow<List<MedicalAssetEntity>> = repository.allAssets.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val borrowRequests: StateFlow<List<BorrowRequestEntity>> = repository.borrowRequests.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val allMessages: StateFlow<List<ChatMessageEntity>> = repository.allMessages.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val callLogs: StateFlow<List<CallLogEntity>> = repository.callLogs.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val notifications: StateFlow<List<AppNotificationEntity>> = repository.notifications.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    private val _activeCall = MutableStateFlow(ActiveCallState())
+    val activeCall: StateFlow<ActiveCallState> = _activeCall.asStateFlow()
+
+    private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
+
+    private var callTimerJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            repository.ensureSeeded()
+        }
+    }
+
+    fun showToast(message: String) {
+        _toastEvents.tryEmit(message)
+    }
+
+    fun observeAsset(code: String): Flow<MedicalAssetEntity?> = repository.observeAssetByCode(code)
+
+    fun observeMessagesForTechnician(technicianId: String): Flow<List<ChatMessageEntity>> =
+        repository.observeMessagesForTechnician(technicianId)
+
+    fun observeMaintenanceLogs(assetCode: String): Flow<List<MaintenanceLogEntity>> =
+        repository.observeMaintenanceLogs(assetCode)
+
+    fun login(role: UserRole, staffId: String, onDone: (UserRole) -> Unit) {
+        viewModelScope.launch {
+            repository.preferences.login(role, staffId.trim())
+            showToast("Berhasil masuk, membuka Beranda ${role.displayName}...")
+            onDone(role)
+        }
+    }
+
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            val currentName = if (preferences.value.role == UserRole.ADMIN_IPSRS) {
+                "${preferences.value.adminName} (${preferences.value.staffId})"
+            } else {
+                preferences.value.nurseName
+            }
+            repository.preferences.logout()
+            showToast("Keluar dari akun $currentName")
+            onDone()
+        }
+    }
+
+    fun updateNurseProfile(name: String, staffId: String, dutyStatus: String) {
+        viewModelScope.launch {
+            repository.preferences.updateNurseProfile(name, staffId, dutyStatus)
+            showToast("Profil perawat berhasil diperbarui")
+        }
+    }
+
+    fun updateNurseUnit(unit: String) {
+        viewModelScope.launch {
+            repository.preferences.updateNurseUnit(unit)
+            showToast("Ruangan tugas utama diubah ke $unit")
+        }
+    }
+
+    fun setNurseRepairNotif(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setNurseRepairNotif(enabled)
+            showToast(if (enabled) "Notifikasi alat selesai diaktifkan" else "Notifikasi alat selesai dimatikan")
+        }
+    }
+
+    fun setNurseOfflineCache(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setNurseOfflineCache(enabled)
+            showToast(if (enabled) "Penyimpanan daftar cadangan offline diaktifkan" else "Penyimpanan daftar cadangan offline dimatikan")
+        }
+    }
+
+    fun updateAdminProfile(name: String, title: String) {
+        viewModelScope.launch {
+            repository.preferences.updateAdminProfile(name, title)
+            showToast("Profil Admin IPSRS berhasil diperbarui")
+        }
+    }
+
+    fun setAdminAuditReminder(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setAdminAuditReminder(enabled)
+            showToast("Pengingat rekap audit bulanan ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setAdminCalibrationAlert(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setAdminCalibrationAlert(enabled)
+            showToast("Peringatan kalibrasi jatuh tempo ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setAdminCriticalEscalation(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setAdminCriticalEscalation(enabled)
+            showToast("Eskalasi risiko kritis (EM ≥ 15) ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setAdminOfflineSync(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setAdminOfflineSync(enabled)
+            showToast("Sinkronisasi data offline ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setDarkMode(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setDarkMode(enabled)
+            showToast("Mode Gelap ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setLanguage(language: String) {
+        viewModelScope.launch {
+            repository.preferences.setLanguage(language)
+            showToast("Bahasa diubah ke $language")
+        }
+    }
+
+    fun saveNewAsset(asset: MedicalAssetEntity) {
+        viewModelScope.launch {
+            repository.saveAsset(asset)
+            showToast("Aset ${asset.code} (${asset.name}) disimpan ke database lokal")
+        }
+    }
+
+    fun updateAssetRoom(asset: MedicalAssetEntity, newRoomDetail: String) {
+        viewModelScope.launch {
+            val baseRoom = newRoomDetail.substringBefore("•").trim().ifEmpty { asset.room }
+            repository.updateAsset(asset.copy(room = baseRoom, roomDetail = newRoomDetail))
+            showToast("Data aset ${asset.code} berhasil diperbarui")
+        }
+    }
+
+    fun updateAssetStatus(asset: MedicalAssetEntity, newStatus: AssetStatus, note: String) {
+        viewModelScope.launch {
+            repository.updateAssetStatus(asset, newStatus, note)
+            showToast("${asset.code} diperbarui menjadi ${newStatus.label}")
+        }
+    }
+
+    fun updateTechProfile(
+        name: String,
+        jobTitle: String,
+        unit: String,
+        hospital: String,
+        nip: String,
+        phone: String,
+        email: String,
+        photoUri: String?
+    ) {
+        viewModelScope.launch {
+            repository.preferences.updateTechProfile(
+                name, jobTitle, unit, hospital, nip, phone, email, photoUri
+            )
+            showToast("Profil teknisi berhasil diperbarui")
+        }
+    }
+
+    fun setTechCalH30(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setTechCalH30(enabled)
+            showToast("Pengingat H-30 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setTechCalH7(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setTechCalH7(enabled)
+            showToast("Pengingat H-7 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setTechPmNotif(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setTechPmNotif(enabled)
+            showToast("Notifikasi jadwal PM ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setTechNurseChatNotif(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setTechNurseChatNotif(enabled)
+            showToast("Notifikasi chat perawat ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun setTechP1Notif(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setTechP1Notif(enabled)
+            showToast("Peringatan prioritas P1 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
+        }
+    }
+
+    fun submitPhoneReport(
+        asset: MedicalAssetEntity,
+        reporterRoom: String,
+        complaint: String,
+        backupStatus: String,
+        photoUri: String?
+    ) {
+        viewModelScope.launch {
+            repository.submitPhoneReport(
+                asset = asset,
+                reporterRoom = reporterRoom,
+                complaint = complaint,
+                backupStatus = backupStatus,
+                technicianName = preferences.value.techName,
+                photoUri = photoUri
+            )
+            showToast("Laporan ${asset.code} disimpan ke antrean SPK")
+        }
+    }
+
+    fun recordMaintenance(
+        asset: MedicalAssetEntity,
+        type: String,
+        technicianName: String,
+        dateLabel: String,
+        description: String,
+        partsReplaced: String,
+        newStatus: AssetStatus,
+        nextDate: String,
+        frequencyMonths: Int,
+        reminderEnabled: Boolean,
+        photoBeforeUri: String?,
+        photoAfterUri: String?
+    ) {
+        viewModelScope.launch {
+            repository.recordMaintenance(
+                asset = asset,
+                type = type,
+                technicianName = technicianName,
+                dateLabel = dateLabel,
+                description = description,
+                partsReplaced = partsReplaced,
+                newStatus = newStatus,
+                nextDate = nextDate,
+                frequencyMonths = frequencyMonths,
+                reminderEnabled = reminderEnabled,
+                photoBeforeUri = photoBeforeUri,
+                photoAfterUri = photoAfterUri
+            )
+            showToast("Pemeliharaan $type ${asset.code} disimpan")
+        }
+    }
+
+    fun submitBorrowRequest(
+        asset: MedicalAssetEntity,
+        borrowerName: String,
+        destinationRoom: String,
+        duration: String,
+        reason: String
+    ) {
+        viewModelScope.launch {
+            repository.submitBorrowRequest(
+                BorrowRequestEntity(
+                    assetCode = asset.code,
+                    assetName = asset.name,
+                    borrowerName = borrowerName,
+                    destinationRoom = destinationRoom,
+                    estimatedDuration = duration,
+                    clinicalReason = reason
+                )
+            )
+            showToast("Pengajuan peminjaman ${asset.name} untuk $destinationRoom terkirim")
+        }
+    }
+
+    fun sendChatMessage(
+        technicianId: String,
+        text: String,
+        photoUri: String? = null,
+        assetTag: String = "AST-001"
+    ) {
+        if (text.isBlank() && photoUri == null) return
+        val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val sender = preferences.value.nurseName
+        viewModelScope.launch {
+            repository.sendMessage(
+                ChatMessageEntity(
+                    technicianId = technicianId,
+                    senderName = sender,
+                    isFromNurse = true,
+                    text = text.ifBlank { "Foto kondisi alat terlampir" },
+                    timeLabel = now,
+                    photoUri = photoUri,
+                    isRead = true,
+                    assetTag = assetTag
+                )
+            )
+            showToast("Pesan terkirim")
+        }
+    }
+
+    fun markThreadRead(technicianId: String) {
+        viewModelScope.launch {
+            repository.markTechnicianMessagesRead(technicianId)
+        }
+    }
+
+    fun startCall(technician: HospitalTechnician, assetLabel: String = "Ventilator • AST-001 (ICU)") {
+        callTimerJob?.cancel()
+        _activeCall.value = ActiveCallState(
+            technician = technician,
+            assetLabel = assetLabel,
+            durationSeconds = 0,
+            isMuted = false,
+            isSpeaker = true,
+            isActive = true
+        )
+        callTimerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000L)
+                _activeCall.value = _activeCall.value.copy(
+                    durationSeconds = _activeCall.value.durationSeconds + 1
+                )
+            }
+        }
+    }
+
+    fun toggleMute() {
+        val next = !_activeCall.value.isMuted
+        _activeCall.value = _activeCall.value.copy(isMuted = next)
+        showToast(if (next) "Mikrofon dibisukan" else "Mikrofon aktif")
+    }
+
+    fun toggleSpeaker() {
+        val next = !_activeCall.value.isSpeaker
+        _activeCall.value = _activeCall.value.copy(isSpeaker = next)
+        showToast(if (next) "Speaker aktif" else "Speaker dimatikan")
+    }
+
+    fun endCall() {
+        val state = _activeCall.value
+        callTimerJob?.cancel()
+        val mins = state.durationSeconds / 60
+        val secs = state.durationSeconds % 60
+        val formattedDur = String.format(Locale.US, "%02d:%02d", mins, secs)
+        val nowTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        viewModelScope.launch {
+            repository.addCallLog(
+                CallLogEntity(
+                    technicianId = state.technician.id,
+                    technicianName = state.technician.name,
+                    technicianInitials = state.technician.initials,
+                    roleLabel = state.technician.roleLabel,
+                    isOutgoing = true,
+                    timeLabel = "Hari ini, $nowTime",
+                    durationLabel = formattedDur,
+                    assetTag = "AST-001"
+                )
+            )
+            _activeCall.value = state.copy(isActive = false)
+            showToast("Panggilan diakhiri ($formattedDur)")
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch {
+            repository.markAllNotificationsRead()
+            showToast("Semua notifikasi ditandai sudah dibaca")
+        }
+    }
+
+    fun markNotificationRead(id: String) {
+        viewModelScope.launch {
+            repository.markNotificationRead(id)
+        }
+    }
+
+    fun exportReport(
+        context: Context,
+        period: String,
+        format: String,
+        scopes: Set<String> = setOf("kalibrasi", "spk"),
+        singleAsset: MedicalAssetEntity? = null
+    ) {
+        viewModelScope.launch {
+            try {
+                val targetList = if (singleAsset != null) listOf(singleAsset) else assets.value
+                val file = withContext(Dispatchers.IO) {
+                    if (format.equals("PDF", ignoreCase = true)) {
+                        val title = if (singleAsset != null) {
+                            "Berkas Audit Aset ${singleAsset.code} — ${singleAsset.name}"
+                        } else {
+                            "Laporan Audit Kepatuhan Kalibrasi KARS/JCI"
+                        }
+                        AuditReportExporter.exportPdf(context, period, targetList, title, scopes)
+                    } else {
+                        AuditReportExporter.exportCsv(context, period, targetList)
+                    }
+                }
+                val mime = if (format.equals("PDF", ignoreCase = true)) "application/pdf" else "text/csv"
+                showToast("Laporan $format ($period) siap dibagikan")
+                AuditReportExporter.shareFile(context, file, mime)
+            } catch (e: Exception) {
+                showToast("Gagal membuat laporan: ${e.localizedMessage ?: "Kesalahan tidak diketahui"}")
+            }
+        }
+    }
+
+    fun dialPhoneNumber(context: Context, rawNumber: String) {
+        val clean = rawNumber.filter { it.isDigit() || it == '+' }
+        if (clean.isNotEmpty()) {
+            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean"))
+            context.startActivity(intent)
+        }
+    }
+
+    override fun onCleared() {
+        callTimerJob?.cancel()
+        super.onCleared()
+    }
+
+    companion object {
+        fun factory(context: Context): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val db = MedAssetDatabase.getInstance(context)
+                    val prefs = PreferencesRepository(context)
+                    val repo = MedAssetRepository(db.medAssetDao(), prefs)
+                    return MedAssetViewModel(repo) as T
+                }
+            }
+    }
+}

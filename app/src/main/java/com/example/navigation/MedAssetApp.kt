@@ -1,0 +1,841 @@
+package com.example.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.data.UserRole
+import com.example.data.defaultTechnicians
+import com.example.ui.components.BottomNavTab
+import com.example.ui.components.FloatingToastBanner
+import com.example.ui.components.MedAssetBottomBar
+import com.example.ui.screens.ActiveCallScreen
+import com.example.ui.screens.AddAssetScreen
+import com.example.ui.screens.AdminAssetListScreen
+import com.example.ui.screens.AdminHomeScreen
+import com.example.ui.screens.AdminSettingsScreen
+import com.example.ui.screens.AssetDetailScreen
+import com.example.ui.screens.AuditExportScreen
+import com.example.ui.screens.BackupEquipmentScreen
+import com.example.ui.screens.BorrowEquipmentScreen
+import com.example.ui.screens.ChatListScreen
+import com.example.ui.screens.ChatThreadScreen
+import com.example.ui.screens.LoginScreen
+import com.example.ui.screens.MaintenanceHistoryScreen
+import com.example.ui.screens.NotificationCenterScreen
+import com.example.ui.screens.NurseHomeScreen
+import com.example.ui.screens.NurseSettingsScreen
+import com.example.ui.screens.PhoneReportScreen
+import com.example.ui.screens.PmScheduleScreen
+import com.example.ui.screens.RecordMaintenanceScreen
+import com.example.ui.screens.SpkQueueScreen
+import com.example.ui.screens.TechnicianAssetDetailScreen
+import com.example.ui.screens.TechnicianAssetListScreen
+import com.example.ui.screens.TechnicianEditProfileScreen
+import com.example.ui.screens.TechnicianHomeScreen
+import com.example.ui.screens.TechnicianSettingsScreen
+import com.example.ui.state.MedAssetViewModel
+import kotlinx.coroutines.delay
+
+object Routes {
+    const val LOGIN = "login"
+
+    // Nurse
+    const val NURSE_HOME = "nurse_home"
+    const val NURSE_BACKUP = "nurse_backup"
+    const val BORROW = "borrow/{assetCode}"
+    const val NURSE_CHAT_LIST = "nurse_chat_list"
+    const val CHAT_THREAD = "chat_thread/{techId}"
+    const val ACTIVE_CALL = "active_call"
+    const val NURSE_SETTINGS = "nurse_settings"
+
+    // Admin IPSRS
+    const val ADMIN_HOME = "admin_home"
+    const val ADMIN_ASSETS = "admin_assets?filter={filter}"
+    const val ASSET_DETAIL = "asset_detail/{assetCode}"
+    const val ADD_ASSET = "add_asset"
+    const val ADMIN_EXPORT = "admin_export"
+    const val NOTIFICATIONS = "notifications"
+    const val ADMIN_SETTINGS = "admin_settings"
+
+    // Technician
+    const val TECH_HOME = "tech_home"
+    const val TECH_ASSETS = "tech_assets?filter={filter}"
+    const val TECH_PHONE_REPORT = "tech_phone_report"
+    const val TECH_SETTINGS = "tech_settings"
+    const val TECH_EDIT_PROFILE = "tech_edit_profile"
+    const val TECH_SPK_QUEUE = "tech_spk_queue"
+    const val TECH_ASSET_DETAIL = "tech_asset_detail/{assetCode}"
+    const val TECH_PM_SCHEDULE = "tech_pm_schedule"
+    const val TECH_RECORD_MAINT = "tech_record_maintenance/{assetCode}"
+    const val TECH_HISTORY = "tech_history/{assetCode}"
+
+    fun borrowRoute(assetCode: String) = "borrow/$assetCode"
+    fun chatThreadRoute(techId: String) = "chat_thread/$techId"
+    fun adminAssetsRoute(filter: String? = null) =
+        if (filter.isNullOrBlank()) "admin_assets?filter=Semua" else "admin_assets?filter=$filter"
+    fun assetDetailRoute(assetCode: String) = "asset_detail/$assetCode"
+    fun techAssetsRoute(filter: String? = null) =
+        if (filter.isNullOrBlank()) "tech_assets?filter=Semua" else "tech_assets?filter=$filter"
+    fun techAssetDetailRoute(assetCode: String) = "tech_asset_detail/$assetCode"
+    fun techRecordMaintRoute(assetCode: String) = "tech_record_maintenance/$assetCode"
+    fun techHistoryRoute(assetCode: String) = "tech_history/$assetCode"
+}
+
+private val nurseTabs = listOf(
+    BottomNavTab(Routes.NURSE_HOME, "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
+    BottomNavTab(Routes.NURSE_BACKUP, "Cadangan", Icons.Filled.Inventory2, Icons.Outlined.Inventory2),
+    BottomNavTab(Routes.NURSE_CHAT_LIST, "Chat", Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
+    BottomNavTab(Routes.NURSE_SETTINGS, "Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings),
+)
+
+private val adminTabs = listOf(
+    BottomNavTab(Routes.ADMIN_HOME, "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
+    BottomNavTab("admin_assets?filter={filter}", "Aset", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
+    BottomNavTab(Routes.ADMIN_EXPORT, "Ekspor", Icons.Filled.Download, Icons.Outlined.Download),
+    BottomNavTab(Routes.ADMIN_SETTINGS, "Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings),
+)
+
+private val techTabs = listOf(
+    BottomNavTab(Routes.TECH_HOME, "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
+    BottomNavTab(Routes.TECH_ASSETS, "Aset", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
+    BottomNavTab(Routes.TECH_PHONE_REPORT, "Lapor", Icons.Filled.Warning, Icons.Outlined.Warning),
+    BottomNavTab(Routes.TECH_SETTINGS, "Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings),
+)
+
+@Composable
+fun MedAssetApp(viewModel: MedAssetViewModel) {
+    val context = LocalContext.current
+    val navController = rememberNavController()
+
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val assets by viewModel.assets.collectAsStateWithLifecycle()
+    val messages by viewModel.allMessages.collectAsStateWithLifecycle()
+    val callLogs by viewModel.callLogs.collectAsStateWithLifecycle()
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val activeCall by viewModel.activeCall.collectAsStateWithLifecycle()
+
+    val unreadNotifications = remember(notifications) { notifications.count { !it.isRead } }
+
+    var toastMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(viewModel) {
+        viewModel.toastEvents.collect { msg ->
+            toastMessage = msg
+            delay(2400L)
+            if (toastMessage == msg) {
+                toastMessage = null
+            }
+        }
+    }
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    val showNurseBottomBar = currentRoute in setOf(
+        Routes.NURSE_HOME,
+        Routes.NURSE_BACKUP,
+        Routes.NURSE_CHAT_LIST,
+        Routes.NURSE_SETTINGS
+    )
+    val showAdminBottomBar = currentRoute in setOf(
+        Routes.ADMIN_HOME,
+        Routes.ADMIN_ASSETS,
+        Routes.ADMIN_EXPORT,
+        Routes.ADMIN_SETTINGS
+    )
+    val showTechBottomBar = currentRoute in setOf(
+        Routes.TECH_HOME,
+        Routes.TECH_ASSETS,
+        Routes.TECH_PHONE_REPORT,
+        Routes.TECH_SETTINGS
+    )
+
+    val startDestination = remember {
+        when {
+            !prefs.isLoggedIn -> Routes.LOGIN
+            prefs.role == UserRole.ADMIN_IPSRS -> Routes.ADMIN_HOME
+            prefs.role == UserRole.TEKNISI_ATEM -> Routes.TECH_HOME
+            else -> Routes.NURSE_HOME
+        }
+    }
+
+    val isFullScreenEdgeRoute = currentRoute == Routes.LOGIN || currentRoute == Routes.ACTIVE_CALL
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                when {
+                    showNurseBottomBar -> {
+                        MedAssetBottomBar(
+                            tabs = nurseTabs,
+                            currentRoute = currentRoute ?: Routes.NURSE_HOME,
+                            onSelect = { target ->
+                                navController.navigate(target) {
+                                    popUpTo(Routes.NURSE_HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                    showAdminBottomBar -> {
+                        MedAssetBottomBar(
+                            tabs = adminTabs,
+                            currentRoute = currentRoute ?: Routes.ADMIN_HOME,
+                            onSelect = { target ->
+                                val actualTarget = if (target == Routes.ADMIN_ASSETS) {
+                                    Routes.adminAssetsRoute("Semua")
+                                } else {
+                                    target
+                                }
+                                navController.navigate(actualTarget) {
+                                    popUpTo(Routes.ADMIN_HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                    showTechBottomBar -> {
+                        MedAssetBottomBar(
+                            tabs = techTabs,
+                            currentRoute = currentRoute ?: Routes.TECH_HOME,
+                            onSelect = { target ->
+                                val actualTarget = if (target == Routes.TECH_ASSETS) {
+                                    Routes.techAssetsRoute("Semua")
+                                } else {
+                                    target
+                                }
+                                navController.navigate(actualTarget) {
+                                    popUpTo(Routes.TECH_HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            val contentModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .let { mod ->
+                    when {
+                        isFullScreenEdgeRoute -> mod
+                        !showNurseBottomBar && !showAdminBottomBar && !showTechBottomBar ->
+                            mod
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                        else -> mod.windowInsetsPadding(WindowInsets.statusBars)
+                    }
+                }
+
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                modifier = contentModifier
+            ) {
+                composable(Routes.LOGIN) {
+                    LoginScreen(
+                        initialRole = prefs.role,
+                        onLogin = { role, staffId ->
+                            viewModel.login(role, staffId) { loggedInRole ->
+                                val dest = when (loggedInRole) {
+                                    UserRole.ADMIN_IPSRS -> Routes.ADMIN_HOME
+                                    UserRole.TEKNISI_ATEM -> Routes.TECH_HOME
+                                    UserRole.PERAWAT -> Routes.NURSE_HOME
+                                }
+                                navController.navigate(dest) {
+                                    popUpTo(Routes.LOGIN) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onShowMessage = viewModel::showToast
+                    )
+                }
+
+                // === NURSE FLOW ===
+                composable(Routes.NURSE_HOME) {
+                    NurseHomeScreen(
+                        prefs = prefs,
+                        assets = assets,
+                        onCallAtem = {
+                            viewModel.startCall(defaultTechnicians.first())
+                            navController.navigate(Routes.ACTIVE_CALL)
+                        },
+                        onChatAtem = {
+                            navController.navigate(Routes.chatThreadRoute(defaultTechnicians.first().id))
+                        },
+                        onOpenHistory = {
+                            navController.navigate(Routes.NURSE_CHAT_LIST)
+                        },
+                        onOpenBackupDetail = { code ->
+                            navController.navigate(Routes.borrowRoute(code))
+                        },
+                        onOpenSettings = {
+                            navController.navigate(Routes.NURSE_SETTINGS) {
+                                popUpTo(Routes.NURSE_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onShowMessage = viewModel::showToast
+                    )
+                }
+
+                composable(Routes.NURSE_BACKUP) {
+                    BackupEquipmentScreen(
+                        assets = assets,
+                        onBack = {
+                            navController.navigate(Routes.NURSE_HOME) {
+                                popUpTo(Routes.NURSE_HOME) { inclusive = true }
+                            }
+                        },
+                        onCallAtem = {
+                            viewModel.startCall(defaultTechnicians.first())
+                            navController.navigate(Routes.ACTIVE_CALL)
+                        },
+                        onCallRoom = { room ->
+                            viewModel.dialPhoneNumber(context, "0215550204")
+                            viewModel.showToast("Menghubungi ruangan $room")
+                        },
+                        onBorrow = { code ->
+                            navController.navigate(Routes.borrowRoute(code))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.BORROW,
+                    arguments = listOf(navArgument("assetCode") { type = NavType.StringType })
+                ) { entry ->
+                    val code = entry.arguments?.getString("assetCode") ?: ""
+                    val asset = assets.firstOrNull { it.code == code }
+                        ?: assets.firstOrNull { it.isBackupAvailable }
+                        ?: assets.firstOrNull()
+                    if (asset != null) {
+                        BorrowEquipmentScreen(
+                            asset = asset,
+                            prefs = prefs,
+                            onBack = { navController.popBackStack() },
+                            onSubmit = { target, borrower, dest, duration, reason ->
+                                viewModel.submitBorrowRequest(target, borrower, dest, duration, reason)
+                                navController.popBackStack()
+                            },
+                            onCallWarehouse = { phone ->
+                                viewModel.dialPhoneNumber(context, phone)
+                            }
+                        )
+                    }
+                }
+
+                composable(Routes.NURSE_CHAT_LIST) {
+                    ChatListScreen(
+                        messages = messages,
+                        callLogs = callLogs,
+                        unitSubtitle = prefs.nurseUnit,
+                        showBackButton = prefs.role == UserRole.TEKNISI_ATEM,
+                        onBack = { navController.popBackStack() },
+                        onOpenThread = { tech ->
+                            navController.navigate(Routes.chatThreadRoute(tech.id))
+                        },
+                        onStartCall = { tech ->
+                            viewModel.startCall(tech)
+                            navController.navigate(Routes.ACTIVE_CALL)
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.CHAT_THREAD,
+                    arguments = listOf(navArgument("techId") { type = NavType.StringType })
+                ) { entry ->
+                    val techId = entry.arguments?.getString("techId") ?: defaultTechnicians.first().id
+                    val technician = defaultTechnicians.firstOrNull { it.id == techId } ?: defaultTechnicians.first()
+                    val threadMessages by viewModel.observeMessagesForTechnician(technician.id)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    LaunchedEffect(technician.id) {
+                        viewModel.markThreadRead(technician.id)
+                    }
+
+                    ChatThreadScreen(
+                        technician = technician,
+                        messages = threadMessages,
+                        onBack = { navController.popBackStack() },
+                        onCall = {
+                            viewModel.startCall(technician)
+                            navController.navigate(Routes.ACTIVE_CALL)
+                        },
+                        onSendMessage = { text, photoUri ->
+                            viewModel.sendChatMessage(technician.id, text, photoUri)
+                        }
+                    )
+                }
+
+                composable(Routes.ACTIVE_CALL) {
+                    ActiveCallScreen(
+                        callState = activeCall,
+                        onMinimize = { navController.popBackStack() },
+                        onOpenChat = {
+                            navController.navigate(Routes.chatThreadRoute(activeCall.technician.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMute = viewModel::toggleMute,
+                        onToggleSpeaker = viewModel::toggleSpeaker,
+                        onSendPhotoPrompt = {
+                            viewModel.showToast("Membuka chat untuk melampirkan foto alat")
+                            navController.navigate(Routes.chatThreadRoute(activeCall.technician.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onEndCall = {
+                            viewModel.endCall()
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Routes.NURSE_SETTINGS) {
+                    NurseSettingsScreen(
+                        prefs = prefs,
+                        onBack = {
+                            navController.navigate(Routes.NURSE_HOME) {
+                                popUpTo(Routes.NURSE_HOME) { inclusive = true }
+                            }
+                        },
+                        onUpdateProfile = viewModel::updateNurseProfile,
+                        onUpdateUnit = viewModel::updateNurseUnit,
+                        onToggleRepairNotif = viewModel::setNurseRepairNotif,
+                        onToggleOfflineCache = viewModel::setNurseOfflineCache,
+                        onTestCall = {
+                            viewModel.startCall(defaultTechnicians.first())
+                            navController.navigate(Routes.ACTIVE_CALL)
+                        },
+                        onLogout = {
+                            viewModel.logout {
+                                navController.navigate(Routes.LOGIN) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                // === ADMIN IPSRS FLOW ===
+                composable(Routes.ADMIN_HOME) {
+                    AdminHomeScreen(
+                        prefs = prefs,
+                        assets = assets,
+                        notifications = notifications,
+                        onAddAsset = { navController.navigate(Routes.ADD_ASSET) },
+                        onOpenAssets = { filter ->
+                            navController.navigate(Routes.adminAssetsRoute(filter))
+                        },
+                        onOpenAssetDetail = { code ->
+                            navController.navigate(Routes.assetDetailRoute(code))
+                        },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenSettings = {
+                            navController.navigate(Routes.ADMIN_SETTINGS) {
+                                popUpTo(Routes.ADMIN_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenExport = {
+                            navController.navigate(Routes.ADMIN_EXPORT) {
+                                popUpTo(Routes.ADMIN_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onQuickExport = { format ->
+                            viewModel.exportReport(context, "Desember 2026", format)
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.ADMIN_ASSETS,
+                    arguments = listOf(
+                        navArgument("filter") {
+                            type = NavType.StringType
+                            defaultValue = "Semua"
+                        }
+                    )
+                ) { entry ->
+                    val filter = entry.arguments?.getString("filter") ?: "Semua"
+                    AdminAssetListScreen(
+                        assets = assets,
+                        unreadNotifications = unreadNotifications,
+                        initialFilter = filter,
+                        onBack = {
+                            navController.navigate(Routes.ADMIN_HOME) {
+                                popUpTo(Routes.ADMIN_HOME) { inclusive = true }
+                            }
+                        },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenDetail = { code ->
+                            navController.navigate(Routes.assetDetailRoute(code))
+                        },
+                        onAddAsset = { navController.navigate(Routes.ADD_ASSET) }
+                    )
+                }
+
+                composable(
+                    route = Routes.ASSET_DETAIL,
+                    arguments = listOf(navArgument("assetCode") { type = NavType.StringType })
+                ) { entry ->
+                    val code = entry.arguments?.getString("assetCode") ?: ""
+                    val asset by viewModel.observeAsset(code).collectAsStateWithLifecycle(
+                        initialValue = assets.firstOrNull { it.code == code }
+                    )
+                    val logs by viewModel.observeMaintenanceLogs(code)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    AssetDetailScreen(
+                        asset = asset,
+                        maintenanceLogs = logs,
+                        onBack = { navController.popBackStack() },
+                        onUpdateRoom = viewModel::updateAssetRoom,
+                        onSendReminder = { item ->
+                            viewModel.showToast("Pengingat eskalasi ${item.code} dikirim ke Teknisi ATEM")
+                        },
+                        onExportAssetPdf = { item ->
+                            viewModel.exportReport(
+                                context = context,
+                                period = "Desember 2026",
+                                format = "PDF",
+                                scopes = setOf("kalibrasi", "spk", "inventaris"),
+                                singleAsset = item
+                            )
+                        }
+                    )
+                }
+
+                composable(Routes.ADD_ASSET) {
+                    AddAssetScreen(
+                        existingCount = assets.size,
+                        onBack = { navController.popBackStack() },
+                        onSave = { newAsset ->
+                            viewModel.saveNewAsset(newAsset)
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Routes.ADMIN_EXPORT) {
+                    AuditExportScreen(
+                        assets = assets,
+                        showBackButton = false,
+                        onExport = { period, format, scopes ->
+                            viewModel.exportReport(context, period, format, scopes)
+                        }
+                    )
+                }
+
+                composable(Routes.NOTIFICATIONS) {
+                    NotificationCenterScreen(
+                        notifications = notifications,
+                        roleSubtitle = prefs.role.displayName,
+                        onBack = { navController.popBackStack() },
+                        onMarkAllRead = viewModel::markAllNotificationsRead,
+                        onNotificationAction = { item ->
+                            viewModel.markNotificationRead(item.id)
+                            when {
+                                prefs.role == UserRole.TEKNISI_ATEM && !item.targetAssetCode.isNullOrBlank() ->
+                                    navController.navigate(Routes.techAssetDetailRoute(item.targetAssetCode))
+                                item.category == "audit" -> navController.navigate(Routes.ADMIN_EXPORT)
+                                !item.targetAssetCode.isNullOrBlank() ->
+                                    navController.navigate(Routes.assetDetailRoute(item.targetAssetCode))
+                            }
+                        }
+                    )
+                }
+
+                composable(Routes.ADMIN_SETTINGS) {
+                    AdminSettingsScreen(
+                        prefs = prefs,
+                        showBackButton = false,
+                        onUpdateProfile = viewModel::updateAdminProfile,
+                        onToggleAuditReminder = viewModel::setAdminAuditReminder,
+                        onToggleCalibrationAlert = viewModel::setAdminCalibrationAlert,
+                        onToggleCriticalEscalation = viewModel::setAdminCriticalEscalation,
+                        onToggleOfflineSync = viewModel::setAdminOfflineSync,
+                        onToggleDarkMode = viewModel::setDarkMode,
+                        onSelectLanguage = viewModel::setLanguage,
+                        onLogout = {
+                            viewModel.logout {
+                                navController.navigate(Routes.LOGIN) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                // === TECHNICIAN ATEM FLOW ===
+                composable(Routes.TECH_HOME) {
+                    TechnicianHomeScreen(
+                        prefs = prefs,
+                        assets = assets,
+                        unreadNotifications = unreadNotifications,
+                        onOpenPhoneReport = {
+                            navController.navigate(Routes.TECH_PHONE_REPORT) {
+                                popUpTo(Routes.TECH_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenChatList = { navController.navigate(Routes.NURSE_CHAT_LIST) },
+                        onOpenSpkQueue = { navController.navigate(Routes.TECH_SPK_QUEUE) },
+                        onOpenAssetsWithFilter = { filter ->
+                            navController.navigate(Routes.techAssetsRoute(filter))
+                        },
+                        onOpenAssetDetail = { code ->
+                            navController.navigate(Routes.techAssetDetailRoute(code))
+                        },
+                        onOpenPmSchedule = { navController.navigate(Routes.TECH_PM_SCHEDULE) },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenSettings = {
+                            navController.navigate(Routes.TECH_SETTINGS) {
+                                popUpTo(Routes.TECH_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.TECH_ASSETS,
+                    arguments = listOf(
+                        navArgument("filter") {
+                            type = NavType.StringType
+                            defaultValue = "Semua"
+                        }
+                    )
+                ) { entry ->
+                    val filter = entry.arguments?.getString("filter") ?: "Semua"
+                    TechnicianAssetListScreen(
+                        assets = assets,
+                        unreadNotifications = unreadNotifications,
+                        initialFilter = filter,
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenAssetDetail = { code ->
+                            navController.navigate(Routes.techAssetDetailRoute(code))
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_PHONE_REPORT) {
+                    PhoneReportScreen(
+                        assets = assets,
+                        showBackButton = false,
+                        onBack = {
+                            navController.navigate(Routes.TECH_HOME) {
+                                popUpTo(Routes.TECH_HOME) { inclusive = true }
+                            }
+                        },
+                        onSubmit = { asset, room, complaint, backup, photoUri ->
+                            viewModel.submitPhoneReport(asset, room, complaint, backup, photoUri)
+                            navController.navigate(Routes.TECH_SPK_QUEUE) {
+                                popUpTo(Routes.TECH_HOME) { saveState = true }
+                            }
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_SPK_QUEUE) {
+                    SpkQueueScreen(
+                        assets = assets,
+                        onBack = { navController.popBackStack() },
+                        onAddSpk = { navController.navigate(Routes.TECH_PHONE_REPORT) },
+                        onHandleAsset = { code ->
+                            navController.navigate(Routes.techAssetDetailRoute(code))
+                        },
+                        onRecordMaintenance = { code ->
+                            navController.navigate(Routes.techRecordMaintRoute(code))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.TECH_ASSET_DETAIL,
+                    arguments = listOf(navArgument("assetCode") { type = NavType.StringType })
+                ) { entry ->
+                    val code = entry.arguments?.getString("assetCode") ?: ""
+                    val asset by viewModel.observeAsset(code).collectAsStateWithLifecycle(
+                        initialValue = assets.firstOrNull { it.code == code }
+                    )
+                    val logs by viewModel.observeMaintenanceLogs(code)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    TechnicianAssetDetailScreen(
+                        asset = asset,
+                        maintenanceLogs = logs,
+                        onBack = { navController.popBackStack() },
+                        onChangeStatus = { target, status ->
+                            viewModel.updateAssetStatus(
+                                target,
+                                status,
+                                "Perubahan status ke ${status.label} oleh ${prefs.techName}"
+                            )
+                        },
+                        onRecordMaintenance = { targetCode ->
+                            navController.navigate(Routes.techRecordMaintRoute(targetCode))
+                        },
+                        onReportDamage = {
+                            navController.navigate(Routes.TECH_PHONE_REPORT)
+                        },
+                        onOpenAllHistory = { targetCode ->
+                            navController.navigate(Routes.techHistoryRoute(targetCode))
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_PM_SCHEDULE) {
+                    PmScheduleScreen(
+                        assets = assets,
+                        onBack = { navController.popBackStack() },
+                        onStartChecklist = { code ->
+                            navController.navigate(Routes.techRecordMaintRoute(code))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.TECH_RECORD_MAINT,
+                    arguments = listOf(navArgument("assetCode") { type = NavType.StringType })
+                ) { entry ->
+                    val code = entry.arguments?.getString("assetCode") ?: ""
+                    val asset by viewModel.observeAsset(code).collectAsStateWithLifecycle(
+                        initialValue = assets.firstOrNull { it.code == code }
+                    )
+                    RecordMaintenanceScreen(
+                        asset = asset,
+                        prefs = prefs,
+                        onBack = { navController.popBackStack() },
+                        onSave = { target, type, tech, date, desc, parts, status, nextDate, freq, reminder, before, after ->
+                            viewModel.recordMaintenance(
+                                target, type, tech, date, desc, parts, status, nextDate, freq, reminder, before, after
+                            )
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.TECH_HISTORY,
+                    arguments = listOf(navArgument("assetCode") { type = NavType.StringType })
+                ) { entry ->
+                    val code = entry.arguments?.getString("assetCode") ?: ""
+                    val asset by viewModel.observeAsset(code).collectAsStateWithLifecycle(
+                        initialValue = assets.firstOrNull { it.code == code }
+                    )
+                    val logs by viewModel.observeMaintenanceLogs(code)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    MaintenanceHistoryScreen(
+                        asset = asset,
+                        logs = logs,
+                        onBack = { navController.popBackStack() },
+                        onAddMaintenance = { targetCode ->
+                            navController.navigate(Routes.techRecordMaintRoute(targetCode))
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_SETTINGS) {
+                    TechnicianSettingsScreen(
+                        prefs = prefs,
+                        onEditProfile = { navController.navigate(Routes.TECH_EDIT_PROFILE) },
+                        onToggleH30 = viewModel::setTechCalH30,
+                        onToggleH7 = viewModel::setTechCalH7,
+                        onTogglePmNotif = viewModel::setTechPmNotif,
+                        onToggleNurseChatNotif = viewModel::setTechNurseChatNotif,
+                        onToggleP1Notif = viewModel::setTechP1Notif,
+                        onToggleDarkMode = viewModel::setDarkMode,
+                        onSelectLanguage = viewModel::setLanguage,
+                        onLogout = {
+                            viewModel.logout {
+                                navController.navigate(Routes.LOGIN) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_EDIT_PROFILE) {
+                    TechnicianEditProfileScreen(
+                        prefs = prefs,
+                        onBack = { navController.popBackStack() },
+                        onSave = { name, job, unit, hospital, nip, phone, email, photoUri ->
+                            viewModel.updateTechProfile(name, job, unit, hospital, nip, phone, email, photoUri)
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = toastMessage != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(bottom = if (showNurseBottomBar || showAdminBottomBar || showTechBottomBar) 88.dp else 28.dp)
+        ) {
+            FloatingToastBanner(message = toastMessage)
+        }
+    }
+}

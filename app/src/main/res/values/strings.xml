@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">MedAsset-CMMS</string>
+    <string name="hospital_name">RS Medika Sejahtera</string>
+    <string name="app_subtitle">Manajemen Aset &amp; Pemeliharaan Alat Medis</string>
+    <string name="app_ipsrs_full">Instalasi Pemeliharaan Sarana Rumah Sakit</string>
+    <string name="app_version_label">Versi 1.0.0</string>
+    <string name="offline_banner_title">Mendukung Mode Offline</string>
+    <string name="offline_banner_desc">Catatan pemeliharaan tetap tersimpan di perangkat dan otomatis disinkronkan saat koneksi tersedia.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_backup">Cadangan</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_assets">Aset</string>
+    <string name="nav_export">Ekspor</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="nav_queue">Antrean</string>
+</resources>
