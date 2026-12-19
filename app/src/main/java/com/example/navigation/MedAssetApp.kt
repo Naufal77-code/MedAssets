@@ -153,6 +153,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     val messages by viewModel.allMessages.collectAsStateWithLifecycle()
     val callLogs by viewModel.callLogs.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val borrowRequests by viewModel.borrowRequests.collectAsStateWithLifecycle()
     val activeCall by viewModel.activeCall.collectAsStateWithLifecycle()
 
     val unreadNotifications = remember(notifications) { notifications.count { !it.isRead } }
@@ -303,6 +304,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     BerandaPerawatScreen(
                         prefs = prefs,
                         assets = assets,
+                        borrowRequests = borrowRequests,
                         unreadNotifications = unreadNotifications,
                         onCallAtem = {
                             viewModel.startCall(defaultTechnicians.first())
@@ -334,6 +336,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 composable(Routes.NURSE_BACKUP) {
                     DaftarAsetCadanganScreen(
                         assets = assets,
+                        borrowRequests = borrowRequests,
                         onBack = {
                             navController.navigate(Routes.NURSE_HOME) {
                                 popUpTo(Routes.NURSE_HOME) { inclusive = true }

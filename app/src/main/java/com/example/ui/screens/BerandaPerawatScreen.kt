@@ -54,6 +54,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.data.AppPreferences
 import com.example.data.AssetStatus
+import com.example.data.BorrowRequestEntity
 import com.example.data.MedicalAssetEntity
 import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
@@ -67,6 +68,7 @@ import com.example.ui.theme.MedAssetTheme
 fun BerandaPerawatScreen(
     prefs: AppPreferences,
     assets: List<MedicalAssetEntity>,
+    borrowRequests: List<BorrowRequestEntity> = emptyList(),
     unreadNotifications: Int = 0,
     onCallAtem: () -> Unit,
     onChatAtem: () -> Unit,
@@ -79,7 +81,7 @@ fun BerandaPerawatScreen(
     val c = MedAssetTheme.colors
     var selectedCategory by remember { mutableStateOf("semua") }
 
-    val backupAssets = remember(assets, selectedCategory) {
+    val backupAssets = remember(assets, borrowRequests, selectedCategory) {
         assets.filter { (it.backupLocation.isNotBlank() || it.isBackupAvailable) && (selectedCategory == "semua" || it.categoryKey == selectedCategory) }
     }
     val handledIcuAssets = remember(assets) {
@@ -385,7 +387,8 @@ fun BerandaPerawatScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0
+                        val hasActiveBorrow = borrowRequests.any { it.assetCode == asset.code }
+                        val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0 && !hasActiveBorrow
                         Row(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,

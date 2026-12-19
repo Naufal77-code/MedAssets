@@ -37,6 +37,9 @@ interface MedAssetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBorrowRequest(request: BorrowRequestEntity)
 
+    @Query("DELETE FROM borrow_requests WHERE assetCode = :assetCode")
+    suspend fun deleteBorrowRequestsForAsset(assetCode: String)
+
     @Query("SELECT * FROM chat_messages ORDER BY createdAt ASC")
     fun observeAllMessages(): Flow<List<ChatMessageEntity>>
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.BorrowRequestEntity
 import com.example.data.MedicalAssetEntity
 import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.ContextualTopBar
@@ -57,6 +58,7 @@ import com.example.ui.theme.MedAssetTheme
 @Composable
 fun DaftarAsetCadanganScreen(
     assets: List<MedicalAssetEntity>,
+    borrowRequests: List<BorrowRequestEntity>,
     onBack: () -> Unit,
     onCallAtem: () -> Unit,
     onCallRoom: (String) -> Unit,
@@ -67,7 +69,7 @@ fun DaftarAsetCadanganScreen(
     var query by remember { mutableStateOf("") }
     var selectedRoom by remember { mutableStateOf("semua") }
 
-    val filtered = remember(assets, query, selectedRoom) {
+    val filtered = remember(assets, borrowRequests, query, selectedRoom) {
         assets.filter { it.backupLocation.isNotBlank() || it.isBackupAvailable }.filter { asset ->
             val roomKey = asset.room.lowercase()
             val matchesRoom = when (selectedRoom) {
@@ -187,7 +189,8 @@ fun DaftarAsetCadanganScreen(
             }
 
             items(filtered, key = { it.code }) { asset ->
-                val isAvailable = asset.backupUnitsCount > 0
+                val hasActiveBorrow = borrowRequests.any { it.assetCode == asset.code }
+                val isAvailable = asset.backupUnitsCount > 0 && !hasActiveBorrow
                 val callLabel = when {
                     asset.room.contains("IGD", ignoreCase = true) -> "Hubungi IGD"
                     asset.room.contains("Poli", ignoreCase = true) -> "Hubungi Poli"
@@ -240,83 +243,86 @@ fun DaftarAsetCadanganScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { onCallRoom(asset.backupLocation.ifBlank { asset.room }) },
                                 shape = CircleShape,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 modifier = Modifier
-                                    .weight(1.1f)
+                                    .weight(1f)
                                     .height(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Call,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(Modifier.width(4.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = callLabel,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1
                                 )
                             }
-                            Button(
-                                onClick = { onBorrow(asset.code) },
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .testTag("borrow_btn_${asset.code.lowercase()}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SwapHoriz,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "Pinjam Unit",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { onReturn(asset.code) },
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, c.onGreenContainer),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = c.greenContainer,
-                                    contentColor = c.onGreenContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                modifier = Modifier
-                                    .weight(1.05f)
-                                    .height(44.dp)
-                                    .testTag("return_btn_${asset.code.lowercase()}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    tint = c.onGreenContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "Kembalikan",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.onGreenContainer,
-                                    maxLines = 1
-                                )
+                            if (isAvailable) {
+                                Button(
+                                    onClick = { onBorrow(asset.code) },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .testTag("borrow_btn_${asset.code.lowercase()}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SwapHoriz,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Pinjam Unit",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { onReturn(asset.code) },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, c.onGreenContainer),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = c.greenContainer,
+                                        contentColor = c.onGreenContainer
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .testTag("return_btn_${asset.code.lowercase()}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        tint = c.onGreenContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Kembalikan",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = c.onGreenContainer,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -332,7 +338,7 @@ fun DaftarAsetCadanganScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Tidak ada alat cadangan sesuai filter.",
+                            text = "Tidak ada alat cadangan sesuai filter permintaan.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

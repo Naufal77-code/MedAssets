@@ -117,6 +117,7 @@ class MedAssetRepository(
             updatedAt = System.currentTimeMillis()
         )
         dao.updateAsset(updatedAsset)
+        dao.deleteBorrowRequestsForAsset(assetCode)
         dao.insertNotification(
             AppNotificationEntity(
                 id = "notif_return_${System.currentTimeMillis()}",

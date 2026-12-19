@@ -9,7 +9,7 @@
 
 MedAsset-CMMS adalah aplikasi mobile berbasis Android yang dikembangkan untuk mengelola inventaris peralatan elektromedik di rumah sakit secara terkomputerisasi. Mengadopsi standar akreditasi KARS / JCI serta metode penilaian risiko kuantitatif Fennigkoh & Smith (1989) / WHO (2011), aplikasi ini menyediakan sistem pendukung keputusan (SPK) untuk memprioritaskan antrean perbaikan alat medis dan mengoptimalkan program pemeliharaan preventif (PM) serta kalibrasi berkala.
 
-Aplikasi ini dirancang dengan pendekatan Offline-First (menggunakan Room Database lokal dan DataStore Preferences) untuk memastikan seluruh data operasional, riwayat pemeliharaan, dan komunikasi darurat tetap berjalan lancar meski tanpa koneksi internet atau saat Wi-Fi rumah sakit padam.
+Aplikasi ini dirancang dengan pendekatan *Offline-First* (menggunakan Room Database lokal dan DataStore Preferences) untuk memastikan seluruh data operasional, riwayat pemeliharaan, status peminjaman alat cadangan (*real-time sync* antara beranda dan halaman cadangan), serta komunikasi darurat tetap berjalan lancar meski tanpa koneksi internet atau saat Wi-Fi rumah sakit padam.
 
 ---
 
@@ -33,12 +33,12 @@ Bertanggung jawab atas penyimpanan lokal berbasis *Offline-First*:
 Dibangun menggunakan Jetpack Compose & Material 3, dikelompokkan berdasarkan peran (*Role*):
 - **Perawat**: [BerandaPerawatScreen.kt](app/src/main/java/com/example/ui/screens/BerandaPerawatScreen.kt), [DaftarAsetCadanganScreen.kt](app/src/main/java/com/example/ui/screens/DaftarAsetCadanganScreen.kt), [AjukanPeminjamanAsetScreen.kt](app/src/main/java/com/example/ui/screens/AjukanPeminjamanAsetScreen.kt).
 - **Admin IPSRS**: [BerandaAdminScreen.kt](app/src/main/java/com/example/ui/screens/BerandaAdminScreen.kt), [DaftarAsetAdminScreen.kt](app/src/main/java/com/example/ui/screens/DaftarAsetAdminScreen.kt), [DetailAsetScreen.kt](app/src/main/java/com/example/ui/screens/DetailAsetScreen.kt), [TambahAsetScreen.kt](app/src/main/java/com/example/ui/screens/TambahAsetScreen.kt), [EksporLaporanAuditScreen.kt](app/src/main/java/com/example/ui/screens/EksporLaporanAuditScreen.kt).
-- **Teknisi ATEM**: [BerandaTeknisiScreen.kt](app/src/main/java/com/example/ui/screens/BerandaTeknisiScreen.kt), [AntreanSpkScreen.kt](app/src/main/java/com/example/ui/screens/AntreanSpkScreen.kt), [CatatLaporanTeleponScreen.kt](app/src/main/java/com/example/ui/screens/CatatLaporanTeleponScreen.kt), [DetailAsetTeknisiScreen.kt](app/src/main/java/com/example/ui/screens/DetailAsetTeknisiScreen.kt), [CatatPemeliharaanScreen.kt](app/src/main/java/com/example/ui/screens/CatatPemeliharaanScreen.kt), [JadwalPemeliharaanScreen.kt](app/src/main/java/com/example/ui/screens/JadwalPemeliharaanScreen.kt).
+- **Teknisi Elektromedis / ATEM**: [BerandaTeknisiScreen.kt](app/src/main/java/com/example/ui/screens/BerandaTeknisiScreen.kt), [AntreanSpkScreen.kt](app/src/main/java/com/example/ui/screens/AntreanSpkScreen.kt), [CatatLaporanTeleponScreen.kt](app/src/main/java/com/example/ui/screens/CatatLaporanTeleponScreen.kt), [DetailAsetTeknisiScreen.kt](app/src/main/java/com/example/ui/screens/DetailAsetTeknisiScreen.kt), [CatatPemeliharaanScreen.kt](app/src/main/java/com/example/ui/screens/CatatPemeliharaanScreen.kt), [JadwalPemeliharaanScreen.kt](app/src/main/java/com/example/ui/screens/JadwalPemeliharaanScreen.kt).
 - **Komunikasi & Bersama**: [ObrolanChatScreen.kt](app/src/main/java/com/example/ui/screens/ObrolanChatScreen.kt), [PusatNotifikasiScreen.kt](app/src/main/java/com/example/ui/screens/PusatNotifikasiScreen.kt), [PanggilanAktifScreen.kt](app/src/main/java/com/example/ui/screens/PanggilanAktifScreen.kt).
-- **Komponen Pendukung** ([CommonComponents.kt](app/src/main/java/com/example/ui/components/CommonComponents.kt)): Kartu saksama, thumb aset, dan *Bottom Navigation Bar*.
+- **Komponen Pendukung** ([CommonComponents.kt](app/src/main/java/com/example/ui/components/CommonComponents.kt)): Kartu saksama, *thumb* aset, tombol navigasi kontekstual, dan *Bottom Navigation Bar*.
 
 ### 5. Navigation & Orchestration Layer
-- **MedAssetApp** ([MedAssetApp.kt](app/src/main/java/com/example/navigation/MedAssetApp.kt)): Mengelola `NavHost`, *Route Tables*, transisi antar layar, dan visibilitas *Bottom Bar* berdasarkan role aktif.
+- **MedAssetApp** ([MedAssetApp.kt](app/src/main/java/com/example/navigation/MedAssetApp.kt)): Mengelola `NavHost`, *Route Tables*, transisi antar layar, penanganan panah kembali (*back stack*), dan visibilitas *Bottom Bar* berdasarkan role aktif.
 
 ---
 
@@ -47,19 +47,19 @@ Dibangun menggunakan Jetpack Compose & Material 3, dikelompokkan berdasarkan per
 MedAsset-CMMS mendukung 3 peran pengguna utama dengan alur kerja dan hak akses antarmuka yang spesifik:
 
 ### 1. Perawat / Staf Ruangan (Pelapor & Pengguna Unit)
-- **Komunikasi Darurat Instan**: Menghubungi Teknisi ATEM secara langsung melalui tombol *Telepon Darurat* atau *Chat Dalam Aplikasi* tanpa perlu mengisi formulir panjang.
-- **Peminjaman Alat Cadangan**: Memeriksa ketersediaan alat cadangan siap pakai di ruangan lain, mengajukan peminjaman (*Ajukan Peminjaman Aset*), serta mengembalikan unit jika sudah selesai.
-- **Pusat Notifikasi Khusus**: Memantau pemberitahuan perbaikan alat selesai (*Selesai*), status peminjaman cadangan, dan pesan darurat dari teknisi.
+- **Komunikasi Darurat Instan**: Menghubungi Teknisi ATEM secara langsung melalui tombol *Telepon Darurat* atau *Chat Dalam Aplikasi*.
+- **Peminjaman & Pengembalian Alat Cadangan**: Memeriksa ketersediaan alat cadangan reaktif di beranda dan halaman cadangan (*status "Siap Pakai" vs "Dipinjam"*), mengajukan peminjaman, serta mengembalikan unit dengan sinkronisasi status otomatis.
+- **Pusat Notifikasi Khusus**: Memantau pemberitahuan perbaikan alat selesai, status peminjaman cadangan, dan pesan darurat.
 
 ### 2. Admin IPSRS (Pengelola Inventaris & Audit)
 - **Registrasi & Klasifikasi Aset**: Mendaftarkan inventaris alat medis baru dan menetapkan parameter penilaian klinis ($F, R, M$).
 - **Klasifikasi Risiko SPK**: Memantau dasbor ringkasan inventaris berdasarkan kelas risiko (*Kritis, Tinggi, Normal*).
-- **Ekspor Laporan Audit KARS/JCI**: Menghasilkan rekap kepatuhan kalibrasi dan riwayat pemeliharaan dalam format PDF atau CSV secara instan tanpa internet.
+- **Ekspor Laporan Audit KARS/JCI**: Menghasilkan rekap kepatuhan kalibrasi dan riwayat pemeliharaan dalam format PDF atau CSV secara instan tanpa internet (*Offline*).
 
 ### 3. Teknisi Elektromedis / ATEM (Eksekutor & Pemelihara)
 - **Antrean SPK Prioritas Otomatis**: Menerima tiket perbaikan darurat yang diurutkan secara otomatis oleh sistem SPK ($P1 \cdot Segera$, $P2 \cdot Hari Ini$, $P3 \cdot Normal$).
 - **Catat Laporan Telepon (< 10 Detik)**: Mengubah laporan lisan perawat via telepon atau chat menjadi tiket SPK resmi.
-- **Radar PM & Checklist Kalibrasi**: Memantau jadwal jatuh tempo kalibrasi (pengingat H-30 dan H-7) serta mencatat hasil pemeliharaan preventif/korektif lengkap dengan dokumentasi foto sebelum & sesudah.
+- **Detail Aset & Ubah Status Cepat**: Mengelola status operasional secara instan (*Rusak, Dalam Perbaikan, Perlu Kalibrasi, Layak Pakai*), mencatat pemeliharaan lengkap dengan komponen diganti, serta memantau riwayat pemeliharaan bergaris waktu (*timeline*).
 
 ---
 
