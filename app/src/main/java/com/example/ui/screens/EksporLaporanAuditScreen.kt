@@ -54,7 +54,7 @@ import com.example.ui.components.SectionCard
 import com.example.ui.theme.MedAssetTheme
 
 @Composable
-fun AuditExportScreen(
+fun EksporLaporanAuditScreen(
     assets: List<MedicalAssetEntity>,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},

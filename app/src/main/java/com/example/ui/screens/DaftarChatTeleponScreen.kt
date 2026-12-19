@@ -56,7 +56,7 @@ import com.example.ui.components.ContextualTopBar
 import com.example.ui.theme.MedAssetTheme
 
 @Composable
-fun ChatListScreen(
+fun DaftarChatTeleponScreen(
     messages: List<ChatMessageEntity>,
     callLogs: List<CallLogEntity>,
     unitSubtitle: String,

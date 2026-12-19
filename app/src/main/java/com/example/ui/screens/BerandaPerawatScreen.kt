@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -25,11 +26,13 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,13 +64,15 @@ import com.example.ui.components.SelectablePillChip
 import com.example.ui.theme.MedAssetTheme
 
 @Composable
-fun NurseHomeScreen(
+fun BerandaPerawatScreen(
     prefs: AppPreferences,
     assets: List<MedicalAssetEntity>,
+    unreadNotifications: Int = 0,
     onCallAtem: () -> Unit,
     onChatAtem: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenBackupDetail: (String) -> Unit,
+    onOpenNotifications: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -75,7 +80,7 @@ fun NurseHomeScreen(
     var selectedCategory by remember { mutableStateOf("semua") }
 
     val backupAssets = remember(assets, selectedCategory) {
-        assets.filter { it.isBackupAvailable && (selectedCategory == "semua" || it.categoryKey == selectedCategory) }
+        assets.filter { (it.backupLocation.isNotBlank() || it.isBackupAvailable) && (selectedCategory == "semua" || it.categoryKey == selectedCategory) }
     }
     val handledIcuAssets = remember(assets) {
         assets.filter { it.statusEnum == AssetStatus.RUSAK || it.statusEnum == AssetStatus.PERBAIKAN }
@@ -110,15 +115,52 @@ fun NurseHomeScreen(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 RolePillBadge(label = "Perawat ${prefs.nurseUnit.removePrefix("Unit ")}", isTeal = true)
+                Box {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        IconButton(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier.testTag("nurse_notifications_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Notifications,
+                                contentDescription = "Pusat Notifikasi",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (unreadNotifications > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-4).dp, y = 4.dp)
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(c.redSolid),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (unreadNotifications > 9) "9+" else unreadNotifications.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .clickable { onOpenSettings() }
                 ) {
@@ -232,8 +274,8 @@ fun NurseHomeScreen(
                         onClick = onChatAtem,
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = Color(0xFF14181D)
+                            containerColor = c.surfaceCard,
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         modifier = Modifier
@@ -343,6 +385,7 @@ fun NurseHomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0
                         Row(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
@@ -363,7 +406,8 @@ fun NurseHomeScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${asset.backupLocation.ifBlank { asset.room }} • ${asset.backupUnitsCount.coerceAtLeast(1)} unit",
+                                    text = if (isReady) "${asset.backupLocation.ifBlank { asset.room }} • ${asset.backupUnitsCount} unit"
+                                    else "${asset.backupLocation.ifBlank { asset.room }} • Dipinjam Ruangan",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -372,27 +416,27 @@ fun NurseHomeScreen(
                             }
                         }
                         Spacer(Modifier.width(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isReady) c.onGreenContainer else c.blueContainer
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = c.onGreenContainer
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "Siap Pakai",
+                                    text = if (isReady) "Siap Pakai" else "Dipinjam",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    color = if (isReady) Color.White else c.onBlueContainer
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.ChevronRight,
+                                    contentDescription = null,
+                                    tint = if (isReady) Color.White else c.onBlueContainer,
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.Filled.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
                     }
                 }

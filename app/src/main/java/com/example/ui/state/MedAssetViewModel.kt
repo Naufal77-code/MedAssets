@@ -348,17 +348,21 @@ class MedAssetViewModel(
         reason: String
     ) {
         viewModelScope.launch {
-            repository.submitBorrowRequest(
-                BorrowRequestEntity(
-                    assetCode = asset.code,
-                    assetName = asset.name,
-                    borrowerName = borrowerName,
-                    destinationRoom = destinationRoom,
-                    estimatedDuration = duration,
-                    clinicalReason = reason
-                )
+            repository.borrowAssetUnit(
+                assetCode = asset.code,
+                borrower = borrowerName,
+                destination = destinationRoom,
+                duration = duration,
+                reason = reason
             )
-            showToast("Pengajuan peminjaman ${asset.name} untuk $destinationRoom terkirim")
+            showToast("Peminjaman ${asset.name} untuk $destinationRoom berhasil! Stok diperbarui.")
+        }
+    }
+
+    fun returnBorrowedAsset(assetCode: String) {
+        viewModelScope.launch {
+            repository.returnAssetUnit(assetCode)
+            showToast("Unit alat telah dikembalikan. Stok kembali Siap Pakai.")
         }
     }
 
@@ -394,6 +398,20 @@ class MedAssetViewModel(
         }
     }
 
+    fun deleteMessage(messageId: Int) {
+        viewModelScope.launch {
+            repository.deleteMessage(messageId)
+            showToast("Pesan dihapus")
+        }
+    }
+
+    fun editMessage(messageId: Int, newText: String) {
+        viewModelScope.launch {
+            repository.editMessage(messageId, newText)
+            showToast("Pesan diperbarui")
+        }
+    }
+
     fun startCall(technician: HospitalTechnician, assetLabel: String = "Ventilator • AST-001 (ICU)") {
         callTimerJob?.cancel()
         _activeCall.value = ActiveCallState(
@@ -412,6 +430,20 @@ class MedAssetViewModel(
                 )
             }
         }
+    }
+
+    fun startRoomCall(roomName: String, phoneExt: String = "Ext. 208", assetLabel: String = "Stok Alat Cadangan") {
+        val roomTech = HospitalTechnician(
+            id = "room_${roomName.lowercase().replace(" ", "_")}",
+            name = if (roomName.startsWith("Gudang") || roomName.startsWith("Poli") || roomName.startsWith("IGD") || roomName.startsWith("Rawat")) roomName else "Ruangan $roomName",
+            initials = "RS",
+            roleLabel = "Petugas $roomName",
+            extension = phoneExt,
+            phone = "0812-3456-7890",
+            shift = "Piket Ruangan",
+            isOnline = true
+        )
+        startCall(roomTech, assetLabel)
     }
 
     fun toggleMute() {

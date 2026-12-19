@@ -62,7 +62,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun TechnicianHomeScreen(
+fun BerandaTeknisiScreen(
     prefs: AppPreferences,
     assets: List<MedicalAssetEntity>,
     unreadNotifications: Int,
@@ -88,6 +88,8 @@ fun TechnicianHomeScreen(
         .sortedWith(
             compareByDescending<MedicalAssetEntity> { it.statusEnum == AssetStatus.RUSAK }
                 .thenByDescending { it.emScore }
+                .thenByDescending { it.rScore }
+                .thenBy { it.updatedAt }
         )
         .take(3)
 

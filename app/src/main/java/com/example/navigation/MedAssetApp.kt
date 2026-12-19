@@ -49,31 +49,31 @@ import com.example.data.defaultTechnicians
 import com.example.ui.components.BottomNavTab
 import com.example.ui.components.FloatingToastBanner
 import com.example.ui.components.MedAssetBottomBar
-import com.example.ui.screens.ActiveCallScreen
-import com.example.ui.screens.AddAssetScreen
-import com.example.ui.screens.AdminAssetListScreen
-import com.example.ui.screens.AdminHomeScreen
-import com.example.ui.screens.AdminSettingsScreen
-import com.example.ui.screens.AssetDetailScreen
-import com.example.ui.screens.AuditExportScreen
-import com.example.ui.screens.BackupEquipmentScreen
-import com.example.ui.screens.BorrowEquipmentScreen
-import com.example.ui.screens.ChatListScreen
-import com.example.ui.screens.ChatThreadScreen
+import com.example.ui.screens.PanggilanAktifScreen
+import com.example.ui.screens.TambahAsetScreen
+import com.example.ui.screens.DaftarAsetAdminScreen
+import com.example.ui.screens.BerandaAdminScreen
+import com.example.ui.screens.PengaturanAdminScreen
+import com.example.ui.screens.DetailAsetScreen
+import com.example.ui.screens.EksporLaporanAuditScreen
+import com.example.ui.screens.DaftarAsetCadanganScreen
+import com.example.ui.screens.AjukanPeminjamanAsetScreen
+import com.example.ui.screens.DaftarChatTeleponScreen
+import com.example.ui.screens.ObrolanChatScreen
 import com.example.ui.screens.LoginScreen
-import com.example.ui.screens.MaintenanceHistoryScreen
-import com.example.ui.screens.NotificationCenterScreen
-import com.example.ui.screens.NurseHomeScreen
-import com.example.ui.screens.NurseSettingsScreen
-import com.example.ui.screens.PhoneReportScreen
-import com.example.ui.screens.PmScheduleScreen
-import com.example.ui.screens.RecordMaintenanceScreen
-import com.example.ui.screens.SpkQueueScreen
-import com.example.ui.screens.TechnicianAssetDetailScreen
-import com.example.ui.screens.TechnicianAssetListScreen
-import com.example.ui.screens.TechnicianEditProfileScreen
-import com.example.ui.screens.TechnicianHomeScreen
-import com.example.ui.screens.TechnicianSettingsScreen
+import com.example.ui.screens.RiwayatPemeliharaanScreen
+import com.example.ui.screens.PusatNotifikasiScreen
+import com.example.ui.screens.BerandaPerawatScreen
+import com.example.ui.screens.PengaturanPerawatScreen
+import com.example.ui.screens.CatatLaporanTeleponScreen
+import com.example.ui.screens.JadwalPemeliharaanScreen
+import com.example.ui.screens.CatatPemeliharaanScreen
+import com.example.ui.screens.AntreanSpkScreen
+import com.example.ui.screens.DetailAsetTeknisiScreen
+import com.example.ui.screens.DaftarAsetTeknisiScreen
+import com.example.ui.screens.EditProfilTeknisiScreen
+import com.example.ui.screens.BerandaTeknisiScreen
+import com.example.ui.screens.PengaturanTeknisiScreen
 import com.example.ui.state.MedAssetViewModel
 import kotlinx.coroutines.delay
 
@@ -300,9 +300,10 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
 
                 // === NURSE FLOW ===
                 composable(Routes.NURSE_HOME) {
-                    NurseHomeScreen(
+                    BerandaPerawatScreen(
                         prefs = prefs,
                         assets = assets,
+                        unreadNotifications = unreadNotifications,
                         onCallAtem = {
                             viewModel.startCall(defaultTechnicians.first())
                             navController.navigate(Routes.ACTIVE_CALL)
@@ -316,6 +317,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onOpenBackupDetail = { code ->
                             navController.navigate(Routes.borrowRoute(code))
                         },
+                        onOpenNotifications = {
+                            navController.navigate(Routes.NOTIFICATIONS)
+                        },
                         onOpenSettings = {
                             navController.navigate(Routes.NURSE_SETTINGS) {
                                 popUpTo(Routes.NURSE_HOME) { saveState = true }
@@ -328,7 +332,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.NURSE_BACKUP) {
-                    BackupEquipmentScreen(
+                    DaftarAsetCadanganScreen(
                         assets = assets,
                         onBack = {
                             navController.navigate(Routes.NURSE_HOME) {
@@ -340,12 +344,14 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.ACTIVE_CALL)
                         },
                         onCallRoom = { room ->
+                            viewModel.startRoomCall(room, assetLabel = "Alat Cadangan $room")
                             viewModel.dialPhoneNumber(context, "0215550204")
-                            viewModel.showToast("Menghubungi ruangan $room")
+                            navController.navigate(Routes.ACTIVE_CALL)
                         },
                         onBorrow = { code ->
                             navController.navigate(Routes.borrowRoute(code))
-                        }
+                        },
+                        onReturn = viewModel::returnBorrowedAsset
                     )
                 }
 
@@ -358,7 +364,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         ?: assets.firstOrNull { it.isBackupAvailable }
                         ?: assets.firstOrNull()
                     if (asset != null) {
-                        BorrowEquipmentScreen(
+                        AjukanPeminjamanAsetScreen(
                             asset = asset,
                             prefs = prefs,
                             onBack = { navController.popBackStack() },
@@ -366,20 +372,29 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 viewModel.submitBorrowRequest(target, borrower, dest, duration, reason)
                                 navController.popBackStack()
                             },
-                            onCallWarehouse = { phone ->
-                                viewModel.dialPhoneNumber(context, phone)
-                            }
+                            onCallWarehouse = { location ->
+                                viewModel.startRoomCall(location, assetLabel = "Gudang Alat ${asset.name}")
+                                viewModel.dialPhoneNumber(context, "0215550204")
+                                navController.navigate(Routes.ACTIVE_CALL)
+                            },
+                            onReturnAsset = viewModel::returnBorrowedAsset
                         )
                     }
                 }
 
                 composable(Routes.NURSE_CHAT_LIST) {
-                    ChatListScreen(
+                    DaftarChatTeleponScreen(
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
-                        showBackButton = prefs.role == UserRole.TEKNISI_ATEM,
-                        onBack = { navController.popBackStack() },
+                        showBackButton = true,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(Routes.NURSE_HOME) {
+                                    popUpTo(Routes.NURSE_HOME) { inclusive = true }
+                                }
+                            }
+                        },
                         onOpenThread = { tech ->
                             navController.navigate(Routes.chatThreadRoute(tech.id))
                         },
@@ -403,7 +418,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         viewModel.markThreadRead(technician.id)
                     }
 
-                    ChatThreadScreen(
+                    ObrolanChatScreen(
                         technician = technician,
                         messages = threadMessages,
                         onBack = { navController.popBackStack() },
@@ -413,12 +428,14 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         },
                         onSendMessage = { text, photoUri ->
                             viewModel.sendChatMessage(technician.id, text, photoUri)
-                        }
+                        },
+                        onDeleteMessage = viewModel::deleteMessage,
+                        onEditMessage = viewModel::editMessage
                     )
                 }
 
                 composable(Routes.ACTIVE_CALL) {
-                    ActiveCallScreen(
+                    PanggilanAktifScreen(
                         callState = activeCall,
                         onMinimize = { navController.popBackStack() },
                         onOpenChat = {
@@ -442,7 +459,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.NURSE_SETTINGS) {
-                    NurseSettingsScreen(
+                    PengaturanPerawatScreen(
                         prefs = prefs,
                         onBack = {
                             navController.navigate(Routes.NURSE_HOME) {
@@ -469,7 +486,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
 
                 // === ADMIN IPSRS FLOW ===
                 composable(Routes.ADMIN_HOME) {
-                    AdminHomeScreen(
+                    BerandaAdminScreen(
                         prefs = prefs,
                         assets = assets,
                         notifications = notifications,
@@ -511,7 +528,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     )
                 ) { entry ->
                     val filter = entry.arguments?.getString("filter") ?: "Semua"
-                    AdminAssetListScreen(
+                    DaftarAsetAdminScreen(
                         assets = assets,
                         unreadNotifications = unreadNotifications,
                         initialFilter = filter,
@@ -539,7 +556,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     val logs by viewModel.observeMaintenanceLogs(code)
                         .collectAsStateWithLifecycle(initialValue = emptyList())
 
-                    AssetDetailScreen(
+                    DetailAsetScreen(
                         asset = asset,
                         maintenanceLogs = logs,
                         onBack = { navController.popBackStack() },
@@ -560,7 +577,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.ADD_ASSET) {
-                    AddAssetScreen(
+                    TambahAsetScreen(
                         existingCount = assets.size,
                         onBack = { navController.popBackStack() },
                         onSave = { newAsset ->
@@ -571,9 +588,10 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.ADMIN_EXPORT) {
-                    AuditExportScreen(
+                    EksporLaporanAuditScreen(
                         assets = assets,
-                        showBackButton = false,
+                        showBackButton = true,
+                        onBack = { navController.popBackStack() },
                         onExport = { period, format, scopes ->
                             viewModel.exportReport(context, period, format, scopes)
                         }
@@ -581,7 +599,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.NOTIFICATIONS) {
-                    NotificationCenterScreen(
+                    PusatNotifikasiScreen(
                         notifications = notifications,
                         roleSubtitle = prefs.role.displayName,
                         onBack = { navController.popBackStack() },
@@ -600,9 +618,10 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.ADMIN_SETTINGS) {
-                    AdminSettingsScreen(
+                    PengaturanAdminScreen(
                         prefs = prefs,
-                        showBackButton = false,
+                        showBackButton = true,
+                        onBack = { navController.popBackStack() },
                         onUpdateProfile = viewModel::updateAdminProfile,
                         onToggleAuditReminder = viewModel::setAdminAuditReminder,
                         onToggleCalibrationAlert = viewModel::setAdminCalibrationAlert,
@@ -622,7 +641,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
 
                 // === TECHNICIAN ATEM FLOW ===
                 composable(Routes.TECH_HOME) {
-                    TechnicianHomeScreen(
+                    BerandaTeknisiScreen(
                         prefs = prefs,
                         assets = assets,
                         unreadNotifications = unreadNotifications,
@@ -663,10 +682,11 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     )
                 ) { entry ->
                     val filter = entry.arguments?.getString("filter") ?: "Semua"
-                    TechnicianAssetListScreen(
+                    DaftarAsetTeknisiScreen(
                         assets = assets,
                         unreadNotifications = unreadNotifications,
                         initialFilter = filter,
+                        onBack = { navController.popBackStack() },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenAssetDetail = { code ->
                             navController.navigate(Routes.techAssetDetailRoute(code))
@@ -675,7 +695,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.TECH_PHONE_REPORT) {
-                    PhoneReportScreen(
+                    CatatLaporanTeleponScreen(
                         assets = assets,
                         showBackButton = false,
                         onBack = {
@@ -693,7 +713,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.TECH_SPK_QUEUE) {
-                    SpkQueueScreen(
+                    AntreanSpkScreen(
                         assets = assets,
                         onBack = { navController.popBackStack() },
                         onAddSpk = { navController.navigate(Routes.TECH_PHONE_REPORT) },
@@ -717,7 +737,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     val logs by viewModel.observeMaintenanceLogs(code)
                         .collectAsStateWithLifecycle(initialValue = emptyList())
 
-                    TechnicianAssetDetailScreen(
+                    DetailAsetTeknisiScreen(
                         asset = asset,
                         maintenanceLogs = logs,
                         onBack = { navController.popBackStack() },
@@ -741,7 +761,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.TECH_PM_SCHEDULE) {
-                    PmScheduleScreen(
+                    JadwalPemeliharaanScreen(
                         assets = assets,
                         onBack = { navController.popBackStack() },
                         onStartChecklist = { code ->
@@ -758,7 +778,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     val asset by viewModel.observeAsset(code).collectAsStateWithLifecycle(
                         initialValue = assets.firstOrNull { it.code == code }
                     )
-                    RecordMaintenanceScreen(
+                    CatatPemeliharaanScreen(
                         asset = asset,
                         prefs = prefs,
                         onBack = { navController.popBackStack() },
@@ -782,7 +802,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     val logs by viewModel.observeMaintenanceLogs(code)
                         .collectAsStateWithLifecycle(initialValue = emptyList())
 
-                    MaintenanceHistoryScreen(
+                    RiwayatPemeliharaanScreen(
                         asset = asset,
                         logs = logs,
                         onBack = { navController.popBackStack() },
@@ -793,8 +813,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.TECH_SETTINGS) {
-                    TechnicianSettingsScreen(
+                    PengaturanTeknisiScreen(
                         prefs = prefs,
+                        onBack = { navController.popBackStack() },
                         onEditProfile = { navController.navigate(Routes.TECH_EDIT_PROFILE) },
                         onToggleH30 = viewModel::setTechCalH30,
                         onToggleH7 = viewModel::setTechCalH7,
@@ -814,7 +835,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 }
 
                 composable(Routes.TECH_EDIT_PROFILE) {
-                    TechnicianEditProfileScreen(
+                    EditProfilTeknisiScreen(
                         prefs = prefs,
                         onBack = { navController.popBackStack() },
                         onSave = { name, job, unit, hospital, nip, phone, email, photoUri ->

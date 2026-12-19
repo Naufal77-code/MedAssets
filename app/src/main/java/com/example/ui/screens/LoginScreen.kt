@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -170,10 +170,10 @@ fun LoginScreen(
                                                 onShowMessage("Peran dipilih: ${role.displayName}")
                                             },
                                         shape = RoundedCornerShape(10.dp),
-                                        color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                                        color = if (active) c.greenContainer else MaterialTheme.colorScheme.surface,
                                         border = BorderStroke(
                                             1.dp,
-                                            if (active) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+                                            if (active) c.greenSolid else MaterialTheme.colorScheme.outlineVariant
                                         )
                                     ) {
                                         Box(
@@ -182,8 +182,8 @@ fun LoginScreen(
                                         ) {
                                             Text(
                                                 text = role.displayName,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+                                                color = if (active) c.onGreenContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 textAlign = TextAlign.Center
@@ -220,8 +220,8 @@ fun LoginScreen(
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -284,8 +284,8 @@ fun LoginScreen(
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -337,8 +337,8 @@ fun LoginScreen(
                 // Offline-First Banner
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)),
+                    color = c.greenContainer,
+                    border = BorderStroke(1.dp, c.greenSolid.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -347,9 +347,9 @@ fun LoginScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.OfflinePin,
+                            imageVector = Icons.Filled.CheckCircle,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = c.greenSolid,
                             modifier = Modifier
                                 .size(22.dp)
                                 .padding(top = 2.dp)
@@ -358,12 +358,12 @@ fun LoginScreen(
                             Text(
                                 text = "Mendukung Mode Offline",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = c.onGreenContainer
                             )
                             Text(
                                 text = "Catatan pemeliharaan tetap tersimpan di perangkat dan otomatis disinkronkan saat koneksi tersedia.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = c.onGreenContainer
                             )
                         }
                     }

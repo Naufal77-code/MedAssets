@@ -55,7 +55,7 @@ import com.example.ui.theme.MonoTitleStyle
 import java.util.Locale
 
 @Composable
-fun ActiveCallScreen(
+fun PanggilanAktifScreen(
     callState: ActiveCallState,
     onMinimize: () -> Unit,
     onOpenChat: () -> Unit,
@@ -176,7 +176,7 @@ fun ActiveCallScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = callState.technician.roleLabel.uppercase(Locale.getDefault()),
+                        text = callState.technician.roleLabel.uppercase(Locale.US),
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                         color = Color.White.copy(alpha = 0.8f)
                     )

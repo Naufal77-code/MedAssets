@@ -67,7 +67,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun AdminAssetListScreen(
+fun DaftarAsetAdminScreen(
     assets: List<MedicalAssetEntity>,
     unreadNotifications: Int,
     initialFilter: String = "Semua",
@@ -387,68 +387,60 @@ private fun AdminAssetCard(
                     categoryKey = asset.categoryKey,
                     contentDescription = asset.name,
                     photoUri = asset.photoUri,
-                    size = 64.dp,
+                    size = 60.dp,
                     cornerRadius = 10.dp
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = asset.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = asset.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AssetStatusPill(status = asset.statusEnum, solidStyle = true)
+                    }
                     Text(
                         text = "${asset.code} • ${asset.room}",
                         style = MonoSmallStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = "${asset.brand} • SN: ${asset.serialNumber}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    RiskEmBadge(
+                        riskLevel = asset.riskLevel,
+                        emScore = asset.emScore,
+                        textOverride = "${asset.riskLevel.label} • EM ${asset.emScore}"
                     )
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.End
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    AssetStatusPill(status = asset.statusEnum, solidStyle = false)
-                    RiskEmBadge(
-                        riskLevel = asset.riskLevel,
-                        emScore = asset.emScore,
-                        textOverride = "EM ${asset.emScore}"
-                    )
-                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = "Kelola",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "Kelola aset",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

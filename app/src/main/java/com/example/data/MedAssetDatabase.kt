@@ -14,7 +14,7 @@ import androidx.room.RoomDatabase
         AppNotificationEntity::class,
         MaintenanceLogEntity::class
     ],
-    version = 2,
+    version = 6,
     exportSchema = false
 )
 abstract class MedAssetDatabase : RoomDatabase() {
@@ -43,7 +43,7 @@ object SeedData {
             code = "AST-001", name = "Ventilator", categoryKey = "ventilator",
             serialNumber = "VNT-2026-001", brand = "Dräger", procurementYear = "2024",
             room = "ICU", roomDetail = "ICU • Bed 1", assetValue = "Rp 420 Jt",
-            status = AssetStatus.RUSAK.name, fScore = 10, rScore = 6, mScore = 4,
+            status = AssetStatus.RUSAK.name, fScore = 10, rScore = 5, mScore = 5,
             lastCalibration = "12 Jan 2026", nextCalibration = "12 Jan 2027",
             certificateNumber = "CAL-2026-0118", pmFrequencyMonths = 3,
             escalationTitle = "Gangguan pada sirkuit ventilasi ICU",
@@ -52,8 +52,16 @@ object SeedData {
             escalationTicket = "SPK #2408", escalationTimeLabel = "15 menit lalu"
         ),
         MedicalAssetEntity(
+            code = "AST-002", name = "Mesin Anestesi", categoryKey = "ventilator",
+            serialNumber = "ANS-2025-002", brand = "Dräger Fabius", procurementYear = "2025",
+            room = "Ruang Operasi", roomDetail = "OK • Kamar 1", assetValue = "Rp 380 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 10, rScore = 5, mScore = 5,
+            lastCalibration = "10 Feb 2026", nextCalibration = "10 Feb 2027",
+            certificateNumber = "CAL-2026-0142", pmFrequencyMonths = 3
+        ),
+        MedicalAssetEntity(
             code = "AST-003", name = "Defibrillator", categoryKey = "defibrillator",
-            serialNumber = "DFB-2025-003", brand = "Mindray", procurementYear = "2023",
+            serialNumber = "DFB-2025-003", brand = "Mindray BeneHeart", procurementYear = "2023",
             room = "IGD", roomDetail = "IGD • Resusitasi 1", assetValue = "Rp 185 Jt",
             status = AssetStatus.RUSAK.name, fScore = 10, rScore = 5, mScore = 4,
             lastCalibration = "15 Des 2025", nextCalibration = "15 Des 2026",
@@ -72,17 +80,8 @@ object SeedData {
             certificateNumber = "CAL-2026-0991", pmFrequencyMonths = 3
         ),
         MedicalAssetEntity(
-            code = "AST-014", name = "Ventilator Cadangan", categoryKey = "ventilator",
-            serialNumber = "VNT-2025-014", brand = "Dräger Savina", procurementYear = "2025",
-            room = "IGD", roomDetail = "Gudang Alat IGD", assetValue = "Rp 395 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 9, rScore = 4, mScore = 3,
-            lastCalibration = "18 Nov 2026", nextCalibration = "18 Nov 2027",
-            certificateNumber = "CAL-2026-1024", pmFrequencyMonths = 3,
-            isBackupAvailable = true, backupUnitsCount = 2, backupLocation = "Gudang Alat IGD"
-        ),
-        MedicalAssetEntity(
             code = "AST-005", name = "Infusion Pump", categoryKey = "infusion",
-            serialNumber = "INF-2024-005", brand = "Terumo", procurementYear = "2024",
+            serialNumber = "INF-2024-005", brand = "Terumo TE-171", procurementYear = "2024",
             room = "Rawat Inap", roomDetail = "Rawat Inap Lt. 2", assetValue = "Rp 28 Jt",
             status = AssetStatus.LAYAK.name, fScore = 9, rScore = 3, mScore = 3,
             lastCalibration = "05 Mei 2026", nextCalibration = "05 Mei 2027",
@@ -91,9 +90,9 @@ object SeedData {
         ),
         MedicalAssetEntity(
             code = "AST-006", name = "Patient Monitor", categoryKey = "monitor",
-            serialNumber = "PMN-2025-006", brand = "Philips", procurementYear = "2025",
+            serialNumber = "PMN-2025-006", brand = "Philips IntelliVue", procurementYear = "2025",
             room = "ICU", roomDetail = "ICU • Bed 4", assetValue = "Rp 92 Jt",
-            status = AssetStatus.PERBAIKAN.name, fScore = 7, rScore = 4, mScore = 3,
+            status = AssetStatus.PERBAIKAN.name, fScore = 7, rScore = 3, mScore = 4,
             lastCalibration = "22 Mar 2026", nextCalibration = "22 Mar 2027",
             certificateNumber = "CAL-2026-0211", pmFrequencyMonths = 6,
             escalationTitle = "Sensor SpO2 terbaca tidak stabil",
@@ -102,24 +101,24 @@ object SeedData {
             escalationTicket = "SPK #2405", escalationTimeLabel = "2 jam lalu"
         ),
         MedicalAssetEntity(
-            code = "AST-007", name = "Patient Monitor", categoryKey = "monitor",
-            serialNumber = "PMN-2024-007", brand = "Mindray uMEC12", procurementYear = "2024",
-            room = "Poli Jantung", roomDetail = "Poli Jantung • R. 3", assetValue = "Rp 68 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 7, rScore = 3, mScore = 3,
+            code = "AST-007", name = "USG Diagnostik", categoryKey = "monitor",
+            serialNumber = "USG-2024-007", brand = "GE Voluson", procurementYear = "2024",
+            room = "Poli Kandungan", roomDetail = "Poli Obgyn • R. 3", assetValue = "Rp 320 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 6, rScore = 3, mScore = 4,
             lastCalibration = "14 Apr 2026", nextCalibration = "14 Apr 2027",
             certificateNumber = "CAL-2026-0288", pmFrequencyMonths = 6,
             isBackupAvailable = true, backupUnitsCount = 1, backupLocation = "Poli Jantung"
         ),
         MedicalAssetEntity(
-            code = "AST-008", name = "Syringe Pump", categoryKey = "infusion",
-            serialNumber = "SYR-2024-008", brand = "B. Braun", procurementYear = "2024",
-            room = "Ruang Operasi", roomDetail = "OK • Kamar 2", assetValue = "Rp 24 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 7, rScore = 3, mScore = 3,
-            lastCalibration = "02 Feb 2026", nextCalibration = "02 Feb 2027",
-            certificateNumber = "CAL-2026-0145", pmFrequencyMonths = 6
+            code = "AST-008", name = "Fetal Monitor (CTG)", categoryKey = "monitor",
+            serialNumber = "CTG-2023-008", brand = "GE Healthcare", procurementYear = "2023",
+            room = "Ruang Bersalin", roomDetail = "VK • Bed 1", assetValue = "Rp 58 Jt",
+            status = AssetStatus.KALIBRASI.name, fScore = 7, rScore = 3, mScore = 3,
+            lastCalibration = "19 Des 2025", nextCalibration = "19 Des 2026",
+            certificateNumber = "CAL-2025-0902", pmFrequencyMonths = 6
         ),
         MedicalAssetEntity(
-            code = "AST-009", name = "ECG Machine", categoryKey = "ecg",
+            code = "AST-009", name = "Elektrokardiograf (EKG)", categoryKey = "ecg",
             serialNumber = "ECG-2024-009", brand = "Fukuda Denshi", procurementYear = "2024",
             room = "IGD", roomDetail = "IGD • Triase", assetValue = "Rp 45 Jt",
             status = AssetStatus.KALIBRASI.name, fScore = 6, rScore = 3, mScore = 3,
@@ -127,52 +126,61 @@ object SeedData {
             certificateNumber = "CAL-2025-0910", pmFrequencyMonths = 6
         ),
         MedicalAssetEntity(
-            code = "AST-010", name = "CTG Monitor", categoryKey = "monitor",
-            serialNumber = "CTG-2023-010", brand = "GE Healthcare", procurementYear = "2023",
-            room = "Ruang Bersalin", roomDetail = "VK • Bed 1", assetValue = "Rp 58 Jt",
-            status = AssetStatus.KALIBRASI.name, fScore = 6, rScore = 3, mScore = 3,
-            lastCalibration = "19 Des 2025", nextCalibration = "19 Des 2026",
-            certificateNumber = "CAL-2025-0902", pmFrequencyMonths = 6
+            code = "AST-010", name = "Hematology Analyzer", categoryKey = "monitor",
+            serialNumber = "HMT-2024-010", brand = "Sysmex", procurementYear = "2024",
+            room = "Laboratorium", roomDetail = "Lab Patologi Klinis", assetValue = "Rp 210 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 5, rScore = 3, mScore = 4,
+            lastCalibration = "18 Jun 2026", nextCalibration = "18 Jun 2027",
+            certificateNumber = "CAL-2026-0422", pmFrequencyMonths = 6
         ),
         MedicalAssetEntity(
-            code = "AST-002", name = "Nebulizer Medis", categoryKey = "infusion",
-            serialNumber = "NEB-2025-002", brand = "Omron", procurementYear = "2025",
+            code = "AST-011", name = "Nebulizer", categoryKey = "infusion",
+            serialNumber = "NEB-2025-011", brand = "Omron NE-C28", procurementYear = "2025",
             room = "Poli Anak", roomDetail = "Poli Anak • R. 2", assetValue = "Rp 8 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 5, rScore = 3, mScore = 3,
+            status = AssetStatus.LAYAK.name, fScore = 8, rScore = 2, mScore = 1,
             lastCalibration = "11 Jul 2026", nextCalibration = "11 Jul 2027",
             certificateNumber = "CAL-2026-0501", pmFrequencyMonths = 12
         ),
         MedicalAssetEntity(
-            code = "AST-011", name = "ECG Portable", categoryKey = "ecg",
-            serialNumber = "ECG-2025-011", brand = "Schiller", procurementYear = "2025",
-            room = "Rawat Inap", roomDetail = "Rawat Inap Lt. 3", assetValue = "Rp 36 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 5, rScore = 2, mScore = 3,
-            lastCalibration = "08 Agu 2026", nextCalibration = "08 Agu 2027",
-            certificateNumber = "CAL-2026-0612", pmFrequencyMonths = 12
+            code = "AST-012", name = "Tensimeter Digital", categoryKey = "monitor",
+            serialNumber = "TNS-2025-012", brand = "Omron HBP-1320", procurementYear = "2025",
+            room = "Poli Umum", roomDetail = "Poli Umum • R. 1", assetValue = "Rp 6 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 6, rScore = 2, mScore = 2,
+            lastCalibration = "25 Sep 2026", nextCalibration = "25 Sep 2027",
+            certificateNumber = "CAL-2026-0718", pmFrequencyMonths = 12
         ),
         MedicalAssetEntity(
-            code = "AST-012", name = "Centrifuge Lab", categoryKey = "monitor",
-            serialNumber = "CNT-2023-012", brand = "Eppendorf", procurementYear = "2023",
+            code = "AST-013", name = "Centrifuge", categoryKey = "monitor",
+            serialNumber = "CNT-2023-013", brand = "Eppendorf 5702", procurementYear = "2023",
             room = "Laboratorium", roomDetail = "Lab Patologi", assetValue = "Rp 31 Jt",
             status = AssetStatus.LAYAK.name, fScore = 4, rScore = 2, mScore = 3,
             lastCalibration = "17 Jun 2026", nextCalibration = "17 Jun 2027",
             certificateNumber = "CAL-2026-0419", pmFrequencyMonths = 12
         ),
         MedicalAssetEntity(
-            code = "AST-013", name = "Tensimeter Digital", categoryKey = "monitor",
-            serialNumber = "TNS-2025-013", brand = "Omron HBP", procurementYear = "2025",
-            room = "Poli Umum", roomDetail = "Poli Umum • R. 1", assetValue = "Rp 6 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 4, rScore = 2, mScore = 2,
-            lastCalibration = "25 Sep 2026", nextCalibration = "25 Sep 2027",
-            certificateNumber = "CAL-2026-0718", pmFrequencyMonths = 12
-        ),
-        MedicalAssetEntity(
-            code = "AST-015", name = "Lampu Periksa LED", categoryKey = "monitor",
-            serialNumber = "LMP-2024-015", brand = "Surya Med", procurementYear = "2024",
-            room = "Poli Kandungan", roomDetail = "Poli Obgyn • R. 4", assetValue = "Rp 14 Jt",
-            status = AssetStatus.LAYAK.name, fScore = 2, rScore = 1, mScore = 2,
+            code = "AST-014", name = "Lampu Pemeriksaan", categoryKey = "monitor",
+            serialNumber = "LMP-2024-014", brand = "Surya Med", procurementYear = "2024",
+            room = "Poli Umum", roomDetail = "Poli Obgyn • R. 4", assetValue = "Rp 14 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 2, rScore = 2, mScore = 2,
             lastCalibration = "03 Okt 2026", nextCalibration = "03 Okt 2027",
             certificateNumber = "CAL-2026-0814", pmFrequencyMonths = 12
+        ),
+        MedicalAssetEntity(
+            code = "AST-015", name = "Timbangan Pasien Digital", categoryKey = "monitor",
+            serialNumber = "TMB-2024-015", brand = "Seca 703", procurementYear = "2024",
+            room = "Poli Umum", roomDetail = "Poli Umum • R. 2", assetValue = "Rp 12 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 2, rScore = 1, mScore = 1,
+            lastCalibration = "03 Okt 2026", nextCalibration = "03 Okt 2027",
+            certificateNumber = "CAL-2026-0814", pmFrequencyMonths = 12
+        ),
+        MedicalAssetEntity(
+            code = "AST-016", name = "Ventilator Cadangan", categoryKey = "ventilator",
+            serialNumber = "VNT-2025-016", brand = "Dräger Savina", procurementYear = "2025",
+            room = "IGD", roomDetail = "Gudang Alat IGD", assetValue = "Rp 395 Jt",
+            status = AssetStatus.LAYAK.name, fScore = 9, rScore = 4, mScore = 3,
+            lastCalibration = "18 Nov 2026", nextCalibration = "18 Nov 2027",
+            certificateNumber = "CAL-2026-1024", pmFrequencyMonths = 3,
+            isBackupAvailable = true, backupUnitsCount = 2, backupLocation = "Gudang Alat IGD"
         )
     )
 

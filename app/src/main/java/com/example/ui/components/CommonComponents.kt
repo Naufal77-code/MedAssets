@@ -178,7 +178,7 @@ fun AssetThumbnail(
     cornerRadius: Dp = 8.dp,
     modifier: Modifier = Modifier
 ) {
-    val fallbackRes = resolveAssetDrawable(categoryKey)
+    val fallbackRes = resolveAssetDrawable("$categoryKey $contentDescription")
     val baseModifier = modifier
         .size(size)
         .clip(RoundedCornerShape(cornerRadius))

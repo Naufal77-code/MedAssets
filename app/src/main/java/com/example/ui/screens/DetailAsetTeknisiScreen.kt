@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.AssetStatus
@@ -60,7 +61,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun TechnicianAssetDetailScreen(
+fun DetailAsetTeknisiScreen(
     asset: MedicalAssetEntity?,
     maintenanceLogs: List<MaintenanceLogEntity>,
     onBack: () -> Unit,
@@ -192,7 +193,7 @@ fun TechnicianAssetDetailScreen(
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -206,15 +207,34 @@ fun TechnicianAssetDetailScreen(
                             )
                         }
                         Text(
-                            text = "\"${asset.escalationTitle.ifBlank { "Gangguan operasional dilaporkan" }}\"",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "\"${asset.escalationTitle.ifBlank { "Gangguan pada sistem ventilasi" }}\"",
+                            style = MaterialTheme.typography.titleMedium,
                             color = c.onRedContainer
                         )
-                        Text(
-                            text = "Pelapor: ${asset.escalationReporter.ifBlank { "Teknisi Elektromedis" }} • ${asset.escalationTimeLabel.ifBlank { "Baru saja" }}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.onRedContainer
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Pelapor: ${asset.escalationReporter.ifBlank { "Teknisi Elektromedis" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.onRedContainer
+                            )
+                            Text(
+                                text = asset.escalationTimeLabel.ifBlank { "15 menit lalu" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.onRedContainer
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = c.yellowContainer,
+                            border = BorderStroke(1.dp, c.yellowSolid.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "Menunggu Perbaikan",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.onYellowContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -354,24 +374,15 @@ fun TechnicianAssetDetailScreen(
             SectionCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = "Riwayat Pemeliharaan",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        TextButton(onClick = { onOpenAllHistory(asset.code) }) {
-                            Text("Lihat Semua Riwayat", style = MaterialTheme.typography.labelSmall)
-                        }
+                        Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = "Riwayat Pemeliharaan",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
 
                     val preview = maintenanceLogs.take(3)
@@ -382,35 +393,72 @@ fun TechnicianAssetDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        preview.forEachIndexed { idx, log ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                        preview.forEach { log ->
+                            val dotColor = when (log.type) {
+                                "Preventif" -> c.greenSolid
+                                "Kalibrasi" -> c.blueSolid
+                                "Korektif" -> c.redSolid
+                                else -> c.greenSolid
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 5.dp)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColor)
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = log.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = log.dateLabel,
+                                            style = MonoSmallStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     Text(
-                                        text = log.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = log.dateLabel,
-                                        style = MonoSmallStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = log.description.ifBlank { log.outcome },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2
                                     )
                                 }
-                                Text(
-                                    text = log.description.ifBlank { log.outcome },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2
-                                )
-                            }
-                            if (idx < preview.lastIndex) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+
+                    OutlinedButton(
+                        onClick = { onOpenAllHistory(asset.code) },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = c.surfaceCard,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                    ) {
+                        Text("Lihat Semua Riwayat", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

@@ -65,7 +65,7 @@ import com.example.ui.theme.MonoTitleStyle
 import kotlin.random.Random
 
 @Composable
-fun AddAssetScreen(
+fun TambahAsetScreen(
     existingCount: Int,
     onBack: () -> Unit,
     onSave: (MedicalAssetEntity) -> Unit

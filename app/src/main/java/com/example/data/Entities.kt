@@ -62,6 +62,8 @@ data class ChatMessageEntity(
     val photoUri: String? = null,
     val isRead: Boolean = true,
     val assetTag: String = "AST-001",
+    val replyText: String? = null,
+    val isEdited: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
 

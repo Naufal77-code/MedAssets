@@ -47,7 +47,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun NotificationCenterScreen(
+fun PusatNotifikasiScreen(
     notifications: List<AppNotificationEntity>,
     roleSubtitle: String = "Admin IPSRS",
     onBack: () -> Unit,
@@ -58,14 +58,70 @@ fun NotificationCenterScreen(
 
     val c = MedAssetTheme.colors
     var selectedCategory by remember { mutableStateOf("Semua") }
-    val unreadCount = notifications.count { !it.isRead }
 
-    val filtered = remember(notifications, selectedCategory) {
-        when (selectedCategory) {
-            "Audit KARS" -> notifications.filter { it.category == "audit" }
-            "Kalibrasi" -> notifications.filter { it.category == "kalibrasi" }
-            "Eskalasi" -> notifications.filter { it.category == "eskalasi" }
-            else -> notifications
+    val actualNotifications = remember(notifications, roleSubtitle) {
+        if (roleSubtitle.contains("Perawat", ignoreCase = true) || roleSubtitle.contains("ICU", ignoreCase = true) || roleSubtitle.contains("Unit", ignoreCase = true)) {
+            listOf(
+                AppNotificationEntity(
+                    id = "nurse_notif_1", category = "eskalasi", badgeLabel = "Selesai Diperbaiki",
+                    timeLabel = "10 menit lalu",
+                    title = "Ventilator ICU Telah Selesai",
+                    subtitleMono = "AST-001 • Ruangan ICU",
+                    body = "Teknisi Budi Santoso, S.T. telah menyelesaikan perbaikan sirkuit ventilator ICU. Alat kembali berstatus Layak Pakai.",
+                    actionLabel = "Lihat Detail", targetAssetCode = "AST-001",
+                    section = "today", isRead = false, sortOrder = 1
+                ),
+                AppNotificationEntity(
+                    id = "nurse_notif_2", category = "inventaris", badgeLabel = "Peminjaman",
+                    timeLabel = "45 menit lalu",
+                    title = "Peminjaman Alat Disetujui",
+                    subtitleMono = "AST-016 • Gudang Alat IGD",
+                    body = "Pengajuan peminjaman 1 unit Ventilator Cadangan untuk ICU - Bed 1 telah dicatat. Silakan ambil unit di Gudang Alat IGD.",
+                    actionLabel = "Lihat Cadangan", targetAssetCode = "AST-016",
+                    section = "today", isRead = false, sortOrder = 2
+                ),
+                AppNotificationEntity(
+                    id = "nurse_notif_3", category = "eskalasi", badgeLabel = "Pesan ATEM",
+                    timeLabel = "1 jam lalu",
+                    title = "Pesan Baru dari Budi Santoso",
+                    subtitleMono = "Teknisi ATEM • Shift Pagi",
+                    body = "\"Siap Ns. Rina, laporan sudah masuk. Saya sedang ambil selang pengganti di gudang ATEM...\"",
+                    actionLabel = "Buka Chat", targetAssetCode = "AST-001",
+                    section = "today", isRead = true, sortOrder = 3
+                ),
+                AppNotificationEntity(
+                    id = "nurse_notif_4", category = "inventaris", badgeLabel = "Stok Cadangan",
+                    timeLabel = "Kemarin",
+                    title = "Stok Infusion Pump Siap Pakai",
+                    subtitleMono = "Rawat Inap Lt. 2 • 3 unit",
+                    body = "3 unit Infusion Pump cadangan tersedia di Rawat Inap Lt. 2 untuk penggantian darurat cepat.",
+                    actionLabel = null, targetAssetCode = "AST-005",
+                    section = "earlier", isRead = true, sortOrder = 4
+                )
+            )
+        } else {
+            notifications
+        }
+    }
+
+    val isNurse = roleSubtitle.contains("Perawat", ignoreCase = true) || roleSubtitle.contains("ICU", ignoreCase = true) || roleSubtitle.contains("Unit", ignoreCase = true)
+    val unreadCount = actualNotifications.count { !it.isRead }
+
+    val filtered = remember(actualNotifications, selectedCategory, isNurse) {
+        if (isNurse) {
+            when (selectedCategory) {
+                "Selesai" -> actualNotifications.filter { it.category == "eskalasi" }
+                "Peminjaman" -> actualNotifications.filter { it.category == "inventaris" }
+                "Pesan ATEM" -> actualNotifications.filter { it.category == "chat" || it.badgeLabel.contains("Pesan") }
+                else -> actualNotifications
+            }
+        } else {
+            when (selectedCategory) {
+                "Audit KARS" -> actualNotifications.filter { it.category == "audit" }
+                "Kalibrasi" -> actualNotifications.filter { it.category == "kalibrasi" }
+                "Eskalasi" -> actualNotifications.filter { it.category == "eskalasi" }
+                else -> actualNotifications
+            }
         }
     }
 
@@ -105,25 +161,43 @@ fun NotificationCenterScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SelectablePillChip(
-                        label = "Semua (${notifications.size})",
+                        label = "Semua (${actualNotifications.size})",
                         selected = selectedCategory == "Semua",
                         onClick = { selectedCategory = "Semua" }
                     )
-                    SelectablePillChip(
-                        label = "Audit KARS",
-                        selected = selectedCategory == "Audit KARS",
-                        onClick = { selectedCategory = "Audit KARS" }
-                    )
-                    SelectablePillChip(
-                        label = "Kalibrasi",
-                        selected = selectedCategory == "Kalibrasi",
-                        onClick = { selectedCategory = "Kalibrasi" }
-                    )
-                    SelectablePillChip(
-                        label = "Eskalasi",
-                        selected = selectedCategory == "Eskalasi",
-                        onClick = { selectedCategory = "Eskalasi" }
-                    )
+                    if (isNurse) {
+                        SelectablePillChip(
+                            label = "Selesai",
+                            selected = selectedCategory == "Selesai",
+                            onClick = { selectedCategory = "Selesai" }
+                        )
+                        SelectablePillChip(
+                            label = "Peminjaman",
+                            selected = selectedCategory == "Peminjaman",
+                            onClick = { selectedCategory = "Peminjaman" }
+                        )
+                        SelectablePillChip(
+                            label = "Pesan ATEM",
+                            selected = selectedCategory == "Pesan ATEM",
+                            onClick = { selectedCategory = "Pesan ATEM" }
+                        )
+                    } else {
+                        SelectablePillChip(
+                            label = "Audit KARS",
+                            selected = selectedCategory == "Audit KARS",
+                            onClick = { selectedCategory = "Audit KARS" }
+                        )
+                        SelectablePillChip(
+                            label = "Kalibrasi",
+                            selected = selectedCategory == "Kalibrasi",
+                            onClick = { selectedCategory = "Kalibrasi" }
+                        )
+                        SelectablePillChip(
+                            label = "Eskalasi",
+                            selected = selectedCategory == "Eskalasi",
+                            onClick = { selectedCategory = "Eskalasi" }
+                        )
+                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }

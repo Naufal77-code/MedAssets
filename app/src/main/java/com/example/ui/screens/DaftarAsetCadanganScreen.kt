@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
@@ -54,19 +55,20 @@ import com.example.ui.components.SelectablePillChip
 import com.example.ui.theme.MedAssetTheme
 
 @Composable
-fun BackupEquipmentScreen(
+fun DaftarAsetCadanganScreen(
     assets: List<MedicalAssetEntity>,
     onBack: () -> Unit,
     onCallAtem: () -> Unit,
     onCallRoom: (String) -> Unit,
-    onBorrow: (String) -> Unit
+    onBorrow: (String) -> Unit,
+    onReturn: (String) -> Unit = {}
 ) {
     val c = MedAssetTheme.colors
     var query by remember { mutableStateOf("") }
     var selectedRoom by remember { mutableStateOf("semua") }
 
     val filtered = remember(assets, query, selectedRoom) {
-        assets.filter { it.isBackupAvailable }.filter { asset ->
+        assets.filter { it.backupLocation.isNotBlank() || it.isBackupAvailable }.filter { asset ->
             val roomKey = asset.room.lowercase()
             val matchesRoom = when (selectedRoom) {
                 "semua" -> true
@@ -111,13 +113,13 @@ fun BackupEquipmentScreen(
                         Icon(
                             imageVector = Icons.Filled.Call,
                             contentDescription = null,
-                            tint = Color(0xFF0A1418),
+                            tint = c.onHero,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Teknisi ATEM",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF0A1418)
+                            color = c.onHero
                         )
                     }
                 }
@@ -185,6 +187,7 @@ fun BackupEquipmentScreen(
             }
 
             items(filtered, key = { it.code }) { asset ->
+                val isAvailable = asset.backupUnitsCount > 0
                 val callLabel = when {
                     asset.room.contains("IGD", ignoreCase = true) -> "Hubungi IGD"
                     asset.room.contains("Poli", ignoreCase = true) -> "Hubungi Poli"
@@ -215,7 +218,8 @@ fun BackupEquipmentScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "${asset.backupLocation.ifBlank { asset.room }} • ${asset.backupUnitsCount.coerceAtLeast(1)} unit siap",
+                                        text = if (isAvailable) "${asset.backupLocation.ifBlank { asset.room }} • ${asset.backupUnitsCount} unit siap"
+                                        else "${asset.backupLocation.ifBlank { asset.room }} • Dipinjam Ruangan",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -223,12 +227,12 @@ fun BackupEquipmentScreen(
                             }
                             Surface(
                                 shape = CircleShape,
-                                color = c.onGreenContainer
+                                color = if (isAvailable) c.onGreenContainer else c.blueContainer
                             ) {
                                 Text(
-                                    text = "Siap Pakai",
+                                    text = if (isAvailable) "Siap Pakai" else "Dipinjam",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
+                                    color = if (isAvailable) Color.White else c.onBlueContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
@@ -236,24 +240,24 @@ fun BackupEquipmentScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { onCallRoom(asset.backupLocation.ifBlank { asset.room }) },
                                 shape = CircleShape,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
+                                    .weight(1.1f)
+                                    .height(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Call,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(4.dp))
                                 Text(
                                     text = callLabel,
                                     style = MaterialTheme.typography.labelSmall,
@@ -268,21 +272,49 @@ fun BackupEquipmentScreen(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(44.dp)
                                     .testTag("borrow_btn_${asset.code.lowercase()}")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.SwapHoriz,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(4.dp))
                                 Text(
                                     text = "Pinjam Unit",
                                     style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onReturn(asset.code) },
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, c.onGreenContainer),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = c.greenContainer,
+                                    contentColor = c.onGreenContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .weight(1.05f)
+                                    .height(44.dp)
+                                    .testTag("return_btn_${asset.code.lowercase()}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = c.onGreenContainer,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Kembalikan",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.onGreenContainer,
                                     maxLines = 1
                                 )
                             }

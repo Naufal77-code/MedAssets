@@ -22,7 +22,7 @@ val JetBrainsMonoFontFamily = FontFamily(
 )
 
 val MonoSmallStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
     lineHeight = 16.sp,
@@ -31,7 +31,7 @@ val MonoSmallStyle = TextStyle(
 )
 
 val MonoTitleStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 14.sp,
     lineHeight = 20.sp,
@@ -39,7 +39,22 @@ val MonoTitleStyle = TextStyle(
     fontFeatureSettings = "tnum"
 )
 
+// Material 3 Typography System
+// -------------------------------------------------------------
+// 1. BOLD (700)     : Judul Halaman Utama, Greeting, & Metrik Besar
+// 2. SEMIBOLD (600) : Nama Aset, Judul Seksi, & Tombol Utama
+// 3. MEDIUM (500)   : Label Chip, Status Badge, & Tombol Sekunder
+// 4. REGULAR (400)  : Isi Paragraf, Isian Form, Keterangan & Timestamp
+// -------------------------------------------------------------
 val AppTypography = Typography(
+    // === 1. BOLD (TEBAL - 700) ===
+    headlineLarge = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.3).sp
+    ),
     headlineMedium = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Bold,
@@ -54,6 +69,8 @@ val AppTypography = Typography(
         lineHeight = 24.sp,
         letterSpacing = (-0.1).sp
     ),
+
+    // === 2. SEMIBOLD (SEPARUH TEBAL - 600) ===
     titleMedium = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.SemiBold,
@@ -68,6 +85,31 @@ val AppTypography = Typography(
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
+    labelLarge = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
+    ),
+
+    // === 3. MEDIUM (SEDANG - 500) ===
+    labelMedium = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.15.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.15.sp
+    ),
+
+    // === 4. REGULAR / NORMAL (STANDAR - 400) ===
     bodyLarge = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
@@ -88,26 +130,5 @@ val AppTypography = Typography(
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.1.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.2.sp
     )
 )

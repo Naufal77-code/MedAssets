@@ -52,7 +52,7 @@ private data class PmScheduleItem(
 )
 
 @Composable
-fun PmScheduleScreen(
+fun JadwalPemeliharaanScreen(
     assets: List<MedicalAssetEntity>,
     onBack: () -> Unit,
     onStartChecklist: (String) -> Unit

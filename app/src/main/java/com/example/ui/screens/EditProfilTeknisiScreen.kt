@@ -54,7 +54,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun TechnicianEditProfileScreen(
+fun EditProfilTeknisiScreen(
     prefs: AppPreferences,
     onBack: () -> Unit,
     onSave: (

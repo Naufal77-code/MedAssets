@@ -13,7 +13,7 @@ class MedAssetRepository(
     val notifications: Flow<List<AppNotificationEntity>> = dao.observeNotifications()
 
     suspend fun ensureSeeded() {
-        if (dao.getAssetCount() == 0) {
+        if (dao.getAssetCount() < 16) {
             dao.insertAssets(SeedData.initialAssets)
             dao.insertMessages(SeedData.initialMessages)
             dao.insertCallLogs(SeedData.initialCallLogs)
@@ -37,7 +37,7 @@ class MedAssetRepository(
                 assetCode = asset.code,
                 title = "Registrasi Aset Baru",
                 technician = "Admin IPSRS",
-                dateLabel = "18 Des 2026 • Hari ini",
+                dateLabel = "18 Des 2026",
                 outcome = "Skor EM ${asset.emScore} (${asset.riskLevel.label})"
             )
         )
@@ -54,7 +54,7 @@ class MedAssetRepository(
                 assetCode = asset.code,
                 title = note,
                 technician = "Budi Santoso, S.T.",
-                dateLabel = "18 Des 2026 • Baru saja",
+                dateLabel = "18 Des 2026",
                 outcome = newStatus.label
             )
         )
@@ -64,8 +64,87 @@ class MedAssetRepository(
         dao.insertBorrowRequest(request)
     }
 
+    suspend fun borrowAssetUnit(
+        assetCode: String,
+        borrower: String,
+        destination: String,
+        duration: String,
+        reason: String
+    ) {
+        val asset = dao.getAssetByCode(assetCode) ?: return
+        val newCount = (asset.backupUnitsCount - 1).coerceAtLeast(0)
+        val updatedAsset = asset.copy(
+            backupUnitsCount = newCount,
+            isBackupAvailable = true,
+            updatedAt = System.currentTimeMillis()
+        )
+        dao.updateAsset(updatedAsset)
+        dao.insertBorrowRequest(
+            BorrowRequestEntity(
+                assetCode = asset.code,
+                assetName = asset.name,
+                borrowerName = borrower,
+                destinationRoom = destination,
+                estimatedDuration = duration,
+                clinicalReason = reason,
+                createdAt = System.currentTimeMillis()
+            )
+        )
+        dao.insertNotification(
+            AppNotificationEntity(
+                id = "notif_borrow_${System.currentTimeMillis()}",
+                category = "inventaris",
+                badgeLabel = "Peminjaman Alat",
+                timeLabel = "Hari ini",
+                title = "Peminjaman: ${asset.name}",
+                subtitleMono = "${asset.code} • Ke $destination",
+                body = "$borrower meminjam 1 unit ${asset.name} ke $destination ($duration).",
+                actionLabel = "Lihat Detail",
+                targetAssetCode = asset.code,
+                section = "today",
+                isRead = false,
+                sortOrder = 0
+            )
+        )
+    }
+
+    suspend fun returnAssetUnit(assetCode: String) {
+        val asset = dao.getAssetByCode(assetCode) ?: return
+        val newCount = asset.backupUnitsCount + 1
+        val updatedAsset = asset.copy(
+            backupUnitsCount = newCount,
+            isBackupAvailable = true,
+            updatedAt = System.currentTimeMillis()
+        )
+        dao.updateAsset(updatedAsset)
+        dao.insertNotification(
+            AppNotificationEntity(
+                id = "notif_return_${System.currentTimeMillis()}",
+                category = "inventaris",
+                badgeLabel = "Pengembalian Alat",
+                timeLabel = "Hari ini",
+                title = "Pengembalian: ${asset.name}",
+                subtitleMono = "${asset.code} • Kembali ke ${asset.backupLocation.ifBlank { asset.room }}",
+                body = "1 unit ${asset.name} telah dikembalikan dan status kembali Siap Pakai.",
+                actionLabel = "Lihat Detail",
+                targetAssetCode = asset.code,
+                section = "today",
+                isRead = false,
+                sortOrder = 0
+            )
+        )
+    }
+
     suspend fun sendMessage(message: ChatMessageEntity) {
         dao.insertMessage(message)
+    }
+
+    suspend fun deleteMessage(messageId: Int) {
+        dao.deleteMessage(messageId)
+    }
+
+    suspend fun editMessage(messageId: Int, newText: String) {
+        dao.updateMessageText(messageId, newText)
     }
 
     suspend fun markTechnicianMessagesRead(technicianId: String) {
@@ -101,7 +180,7 @@ class MedAssetRepository(
                 escalationReporter = "Laporan Telepon • $reporterRoom",
                 escalationTechnician = technicianName,
                 escalationTicket = ticket,
-                escalationTimeLabel = "Baru saja",
+                escalationTimeLabel = "15 menit lalu",
                 photoUri = photoUri ?: asset.photoUri,
                 updatedAt = System.currentTimeMillis()
             )
@@ -111,7 +190,7 @@ class MedAssetRepository(
                 id = "notif_${System.currentTimeMillis()}",
                 category = "eskalasi",
                 badgeLabel = "SPK $priority",
-                timeLabel = "Baru saja",
+                timeLabel = "Hari ini",
                 title = "${asset.name} Rusak: Ruangan $reporterRoom",
                 subtitleMono = "${asset.code} • $ticket",
                 body = "Keluhan dicatat via telepon: \"$complaint\" ($backupStatus).",

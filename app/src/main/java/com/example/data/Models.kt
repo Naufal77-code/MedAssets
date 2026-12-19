@@ -81,13 +81,15 @@ fun computeRiskLevel(emScore: Int): RiskLevel = when {
 }
 
 @DrawableRes
-fun resolveAssetDrawable(imageKey: String): Int = when (imageKey) {
-    "ventilator" -> R.drawable.img_ventilator_1797666887821
-    "infusion" -> R.drawable.img_infusion_pump_1797666888357
-    "monitor" -> R.drawable.img_patient_monitor_1797666888411
-    "defibrillator" -> R.drawable.img_defibrillator_1797666888738
-    "ecg" -> R.drawable.img_ecg_machine_1797666888721
-    else -> R.drawable.img_patient_monitor_1797666888411
+fun resolveAssetDrawable(imageKey: String): Int {
+    val k = imageKey.trim().lowercase()
+    return when {
+        k.contains("ventilator") || k.contains("anestesi") -> R.drawable.img_ventilator_1797666887821
+        k.contains("infusion") || k.contains("infus") || k.contains("syringe") || k.contains("nebulizer") -> R.drawable.img_infusion_pump_1797666888357
+        k.contains("defibrillator") || k.contains("defib") -> R.drawable.img_defibrillator_1797666888738
+        k.contains("ecg") || k.contains("ekg") || k.contains("elektrokardiograf") -> R.drawable.img_ecg_machine_1797666888721
+        else -> R.drawable.img_patient_monitor_1797666888411
+    }
 }
 
 data class HospitalTechnician(

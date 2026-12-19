@@ -53,12 +53,13 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun BorrowEquipmentScreen(
+fun AjukanPeminjamanAsetScreen(
     asset: MedicalAssetEntity,
     prefs: AppPreferences,
     onBack: () -> Unit,
     onSubmit: (MedicalAssetEntity, String, String, String, String) -> Unit,
-    onCallWarehouse: (String) -> Unit
+    onCallWarehouse: (String) -> Unit,
+    onReturnAsset: ((String) -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
@@ -111,11 +112,15 @@ fun BorrowEquipmentScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Surface(shape = CircleShape, color = c.greenContainer) {
+                                val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isReady) c.greenContainer else c.blueContainer
+                                ) {
                                     Text(
-                                        text = "Tersedia",
+                                        text = if (isReady) "Siap Pakai" else "Dipinjam",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = c.onGreenContainer,
+                                        color = if (isReady) c.onGreenContainer else c.onBlueContainer,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
@@ -254,6 +259,38 @@ fun BorrowEquipmentScreen(
                         Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Kirim Pengajuan Peminjaman", style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    if (onReturnAsset != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onReturnAsset(asset.code)
+                                onBack()
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, c.onGreenContainer),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = c.greenContainer,
+                                contentColor = c.onGreenContainer
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .testTag("return_asset_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = c.onGreenContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Kembalikan Unit Alat Ini",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = c.onGreenContainer
+                            )
+                        }
                     }
 
                     OutlinedButton(

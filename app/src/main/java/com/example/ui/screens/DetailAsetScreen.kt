@@ -37,6 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +63,7 @@ import com.example.ui.theme.MonoSmallStyle
 import com.example.ui.theme.MonoTitleStyle
 
 @Composable
-fun AssetDetailScreen(
+fun DetailAsetScreen(
     asset: MedicalAssetEntity?,
     maintenanceLogs: List<MaintenanceLogEntity>,
     onBack: () -> Unit,
@@ -162,11 +163,10 @@ fun AssetDetailScreen(
                                 Text(
                                     text = asset.name,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
+                                AssetStatusPill(status = asset.statusEnum, solidStyle = true)
                             }
-                            AssetStatusPill(status = asset.statusEnum, solidStyle = false)
                             Text(
                                 text = "${asset.code} • ${asset.serialNumber}",
                                 style = MonoSmallStyle,
@@ -249,30 +249,44 @@ fun AssetDetailScreen(
                 }
             }
 
-            // Card 3: Status Eskalasi Aktif
-            if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) {
-                SectionCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Card 3: Status Eskalasi & Penanganan
+            SectionCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            Icon(
+                                imageVector = if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) Icons.Filled.Warning else Icons.Filled.Verified,
+                                contentDescription = null,
+                                tint = if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) c.onRedContainer else c.onGreenContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Text(
-                                text = "Status Eskalasi Aktif",
+                                text = "Status Eskalasi & Penanganan",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Surface(shape = CircleShape, color = c.redContainer) {
-                                Text(
-                                    text = asset.escalationTicket.ifBlank { "SPK Aktif" },
-                                    style = MonoSmallStyle,
-                                    color = c.onRedContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
                         }
+                        Surface(
+                            shape = CircleShape,
+                            color = if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) c.redContainer else c.greenContainer
+                        ) {
+                            Text(
+                                text = if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) asset.escalationTicket.ifBlank { "SPK Aktif" } else "Normal",
+                                style = MonoSmallStyle,
+                                color = if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) c.onRedContainer else c.onGreenContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
 
+                    if (asset.escalationTitle.isNotBlank() || asset.statusEnum == AssetStatus.RUSAK || asset.statusEnum == AssetStatus.PERBAIKAN) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = c.redContainer,
@@ -325,6 +339,28 @@ fun AssetDetailScreen(
                             Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Kirim Pengingat ke Teknisi ATEM", style = MaterialTheme.typography.labelLarge)
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Tidak ada eskalasi atau gangguan aktif",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Aset berfungsi normal, siap digunakan, dan terpantau dalam sistem kalibrasi berkala KARS/JCI.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -400,6 +436,71 @@ fun AssetDetailScreen(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
+                        }
+                    }
+                }
+            }
+
+            // Card 5: Riwayat Pemeliharaan Preview
+            SectionCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "Riwayat Pemeliharaan",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        TextButton(onClick = { showHistoryModal = true }) {
+                            Text("Lihat Semua", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+
+                    val preview = maintenanceLogs.take(3)
+                    if (preview.isEmpty()) {
+                        Text(
+                            text = "Belum ada catatan pemeliharaan untuk aset ini.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        preview.forEachIndexed { idx, log ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = log.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = log.dateLabel,
+                                        style = MonoSmallStyle,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    text = log.description.ifBlank { log.outcome },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2
+                                )
+                            }
+                            if (idx < preview.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
                         }
                     }
                 }
@@ -510,11 +611,12 @@ fun AssetDetailScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = log.title,
@@ -528,16 +630,49 @@ fun AssetDetailScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    text = "Teknisi: ${log.technician}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = log.outcome,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = c.surfaceCard,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (log.description.isNotBlank()) {
+                                            Text(
+                                                text = log.description,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (log.partsReplaced.isNotBlank()) {
+                                            Text(
+                                                text = "Komponen Diganti: ${log.partsReplaced}",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Text(
+                                            text = "Teknisi: ${log.technician}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Text(
+                                        text = log.outcome,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = c.onGreenContainer
+                                    )
+                                }
                             }
                         }
                     }

@@ -57,7 +57,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun NurseSettingsScreen(
+fun PengaturanPerawatScreen(
     prefs: AppPreferences,
     onBack: () -> Unit,
     onUpdateProfile: (String, String, String) -> Unit,
@@ -210,8 +210,8 @@ fun NurseSettingsScreen(
                                 onClick = onTestCall,
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary,
-                                    contentColor = MaterialTheme.colorScheme.onSecondary
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 modifier = Modifier.height(48.dp)

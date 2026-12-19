@@ -60,7 +60,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun AdminSettingsScreen(
+fun PengaturanAdminScreen(
     prefs: AppPreferences,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
@@ -168,9 +168,14 @@ fun AdminSettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "ID: ${prefs.staffId}",
-                                style = MonoSmallStyle,
-                                color = MaterialTheme.colorScheme.primary
+                                text = "🏢 Instalasi Pemeliharaan Sarana Rumah Sakit",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "🏥 RS Medika Sejahtera",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -322,6 +327,7 @@ fun AdminSettingsScreen(
                         icon = Icons.Filled.Settings,
                         title = "Versi Aplikasi",
                         trailingText = "1.0.0",
+                        showArrow = false,
                         onClick = {}
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -528,6 +534,7 @@ private fun SettingsLinkRow(
     icon: ImageVector,
     title: String,
     trailingText: String? = null,
+    showArrow: Boolean = true,
     onClick: () -> Unit
 ) {
     Row(
@@ -567,12 +574,14 @@ private fun SettingsLinkRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
+            if (showArrow) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

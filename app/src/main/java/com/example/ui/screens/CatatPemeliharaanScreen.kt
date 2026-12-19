@@ -57,6 +57,7 @@ import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
 import com.example.ui.components.AssetStatusPill
+import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.SectionCard
@@ -64,7 +65,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun RecordMaintenanceScreen(
+fun CatatPemeliharaanScreen(
     asset: MedicalAssetEntity?,
     prefs: AppPreferences,
     onBack: () -> Unit,
@@ -131,7 +132,7 @@ fun RecordMaintenanceScreen(
         ) {
             // Managed Asset
             SectionCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Aset yang Dikelola",
                         style = MaterialTheme.typography.bodySmall,
@@ -139,10 +140,20 @@ fun RecordMaintenanceScreen(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        AssetThumbnail(
+                            categoryKey = asset.categoryKey,
+                            contentDescription = asset.name,
+                            photoUri = asset.photoUri,
+                            size = 56.dp,
+                            cornerRadius = 10.dp
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(asset.name, style = MaterialTheme.typography.titleMedium)
                             Text("${asset.code} • ${asset.room}", style = MonoSmallStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

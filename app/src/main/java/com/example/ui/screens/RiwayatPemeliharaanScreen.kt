@@ -38,11 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.MaintenanceLogEntity
 import com.example.data.MedicalAssetEntity
 import com.example.ui.components.AppModalSheet
 import com.example.ui.components.AssetStatusPill
+import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.SectionCard
@@ -51,7 +53,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun MaintenanceHistoryScreen(
+fun RiwayatPemeliharaanScreen(
     asset: MedicalAssetEntity?,
     logs: List<MaintenanceLogEntity>,
     onBack: () -> Unit,
@@ -98,13 +100,23 @@ fun MaintenanceHistoryScreen(
             if (asset != null) {
                 item {
                     SectionCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                AssetThumbnail(
+                                    categoryKey = asset.categoryKey,
+                                    contentDescription = asset.name,
+                                    photoUri = asset.photoUri,
+                                    size = 56.dp,
+                                    cornerRadius = 10.dp
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
                                     Text(asset.name, style = MaterialTheme.typography.titleMedium)
                                     Text("${asset.code} • ${asset.room}", style = MonoSmallStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -188,26 +200,34 @@ fun MaintenanceHistoryScreen(
                             }
                         }
 
-                        Text(log.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(log.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+
                         if (log.description.isNotBlank()) {
-                            Text(log.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (log.partsReplaced.isNotBlank()) {
                             Text(
-                                text = "Komponen Diganti: ${log.partsReplaced}",
+                                text = log.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Teknisi: ${log.technician}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = "Teknisi: ${log.technician}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Lihat Detail", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
                         }
                     }

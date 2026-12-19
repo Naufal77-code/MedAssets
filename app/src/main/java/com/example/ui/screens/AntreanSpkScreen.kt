@@ -51,7 +51,7 @@ import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun SpkQueueScreen(
+fun AntreanSpkScreen(
     assets: List<MedicalAssetEntity>,
     onBack: () -> Unit,
     onAddSpk: () -> Unit,
@@ -67,6 +67,8 @@ fun SpkQueueScreen(
             .sortedWith(
                 compareByDescending<MedicalAssetEntity> { it.statusEnum == AssetStatus.RUSAK }
                     .thenByDescending { it.emScore }
+                    .thenByDescending { it.rScore }
+                    .thenBy { it.updatedAt }
             )
     }
 

@@ -54,13 +54,15 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.AppPreferences
 import com.example.ui.components.AppModalSheet
+import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.SectionCard
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun TechnicianSettingsScreen(
+fun PengaturanTeknisiScreen(
     prefs: AppPreferences,
+    onBack: () -> Unit = {},
     onEditProfile: () -> Unit,
     onToggleH30: (Boolean) -> Unit,
     onToggleH7: (Boolean) -> Unit,
@@ -81,29 +83,10 @@ fun TechnicianSettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Surface(color = c.surfaceCard, modifier = Modifier.fillMaxWidth()) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    }
-                    Text("Pengaturan", style = MaterialTheme.typography.titleLarge)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-        }
+        ContextualTopBar(
+            title = "Pengaturan",
+            onBack = onBack
+        )
 
         Column(
             modifier = Modifier
@@ -142,22 +125,29 @@ fun TechnicianSettingsScreen(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(prefs.techName, style = MaterialTheme.typography.titleMedium)
                             Text(prefs.techJobTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${prefs.techUnit} • ${prefs.techHospital}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("NIP: ${prefs.techNip}", style = MonoSmallStyle, color = MaterialTheme.colorScheme.primary)
+                            Text("🏢 ${prefs.techUnit}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("🏥 ${prefs.techHospital}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    OutlinedButton(
-                        onClick = onEditProfile,
+                    Surface(
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        onClick = onEditProfile,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
                             .testTag("tech_edit_profile_button")
                     ) {
-                        Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Edit Profil", style = MaterialTheme.typography.labelLarge)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Edit Profil", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
@@ -220,7 +210,7 @@ fun TechnicianSettingsScreen(
                         infoBody = "MedAsset-CMMS Versi 1.0.0 • RS Medika Sejahtera\n\nSistem manajemen inventaris, pemeliharaan preventif, dan kepatuhan kalibrasi alat medis berbasis standar akreditasi KARS/JCI serta klasifikasi risiko Fennigkoh & Smith (EM = F + R + M)."
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    TechLinkRow(Icons.Filled.Settings, "Versi Aplikasi", "1.0.0") {}
+                    TechLinkRow(Icons.Filled.Settings, "Versi Aplikasi", "1.0.0", showArrow = false) {}
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TechLinkRow(Icons.AutoMirrored.Filled.HelpOutline, "Panduan Penggunaan") {
                         infoTitle = "Panduan Teknisi ATEM"
@@ -321,7 +311,7 @@ private fun TechToggleRow(title: String, subtitle: String, checked: Boolean, onC
 }
 
 @Composable
-private fun TechLinkRow(icon: ImageVector, title: String, trailingText: String? = null, onClick: () -> Unit) {
+private fun TechLinkRow(icon: ImageVector, title: String, trailingText: String? = null, showArrow: Boolean = true, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -343,7 +333,9 @@ private fun TechLinkRow(icon: ImageVector, title: String, trailingText: String? 
             if (!trailingText.isNullOrBlank()) {
                 Text(trailingText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            if (showArrow) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

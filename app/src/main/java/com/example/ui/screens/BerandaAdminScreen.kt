@@ -23,13 +23,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -54,17 +56,14 @@ import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
 import com.example.data.RiskLevel
-import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.MedAssetLogoMark
-import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.RolePillBadge
-import com.example.ui.components.SectionCard
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
-fun AdminHomeScreen(
+fun BerandaAdminScreen(
     prefs: AppPreferences,
     assets: List<MedicalAssetEntity>,
     notifications: List<AppNotificationEntity>,
@@ -232,28 +231,37 @@ fun AdminHomeScreen(
 
             // Ringkasan Inventaris 2x2
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Ringkasan Inventaris",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Ringkasan Inventaris",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Pantau kepatuhan kalibrasi dan sebaran aset rumah sakit.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SummaryMetricCard(
+                        icon = Icons.Filled.Inventory2,
+                        iconBg = MaterialTheme.colorScheme.primaryContainer,
+                        iconFg = MaterialTheme.colorScheme.primary,
                         value = totalCount.toString(),
                         label = "Total Aset",
-                        sublabel = "Terdaftar aktif",
-                        valueColor = MaterialTheme.colorScheme.primary,
                         onClick = { onOpenAssets("Semua") },
                         modifier = Modifier.weight(1f)
                     )
                     SummaryMetricCard(
+                        icon = Icons.Filled.Check,
+                        iconBg = c.greenContainer,
+                        iconFg = c.onGreenContainer,
                         value = "$calibrationPct%",
                         label = "Terkalibrasi",
-                        sublabel = "$calibratedCount/$totalCount alat patuh",
-                        valueColor = c.onGreenContainer,
                         onClick = { onOpenAssets("Layak Pakai") },
                         modifier = Modifier.weight(1f)
                     )
@@ -263,18 +271,20 @@ fun AdminHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SummaryMetricCard(
+                        icon = Icons.Filled.PriorityHigh,
+                        iconBg = c.redContainer,
+                        iconFg = c.onRedContainer,
                         value = criticalCount.toString(),
                         label = "Risiko Kritis",
-                        sublabel = "Skor EM 15–20",
-                        valueColor = c.onRedContainer,
                         onClick = { onOpenAssets("Risiko Kritis") },
                         modifier = Modifier.weight(1f)
                     )
                     SummaryMetricCard(
+                        icon = Icons.Filled.Schedule,
+                        iconBg = c.yellowContainer,
+                        iconFg = c.onYellowContainer,
                         value = followUpCount.toString(),
                         label = "Perlu Tindak Lanjut",
-                        sublabel = "Rusak / Kalibrasi",
-                        valueColor = c.onYellowContainer,
                         onClick = { onOpenAssets("Perlu Kalibrasi") },
                         modifier = Modifier.weight(1f)
                     )
@@ -282,30 +292,28 @@ fun AdminHomeScreen(
             }
 
             // Klasifikasi Risiko SPK
-            SectionCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Klasifikasi Risiko SPK",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "EM = F + R + M",
-                            style = MonoSmallStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = c.surfaceCard,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Klasifikasi Risiko SPK",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     RiskBreakdownRow(
                         label = "Risiko Kritis",
                         range = "EM 15–20",
                         count = criticalCount,
                         bgColor = c.redContainer,
                         fgColor = c.onRedContainer,
+                        borderColor = c.redSolid.copy(alpha = 0.3f),
                         onClick = { onOpenAssets("Risiko Kritis") }
                     )
                     RiskBreakdownRow(
@@ -314,6 +322,7 @@ fun AdminHomeScreen(
                         count = highCount,
                         bgColor = c.yellowContainer,
                         fgColor = c.onYellowContainer,
+                        borderColor = c.yellowSolid.copy(alpha = 0.4f),
                         onClick = { onOpenAssets("Semua") }
                     )
                     RiskBreakdownRow(
@@ -322,6 +331,7 @@ fun AdminHomeScreen(
                         count = normalCount,
                         bgColor = MaterialTheme.colorScheme.surfaceContainer,
                         fgColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
                         onClick = { onOpenAssets("Semua") }
                     )
                 }
@@ -336,14 +346,14 @@ fun AdminHomeScreen(
                 ) {
                     Text(
                         text = "Aset Baru Terdaftar",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     TextButton(onClick = { onOpenAssets(null) }) {
                         Text(
                             text = "Lihat Semua",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
                 }
@@ -368,7 +378,7 @@ fun AdminHomeScreen(
                                 categoryKey = asset.categoryKey,
                                 contentDescription = asset.name,
                                 photoUri = asset.photoUri,
-                                size = 56.dp
+                                size = 48.dp
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -382,24 +392,22 @@ fun AdminHomeScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${asset.code} • ${asset.room}",
+                                    text = "${asset.code} • ${asset.room} • EM ${asset.emScore}",
                                     style = MonoSmallStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    AssetStatusPill(status = asset.statusEnum, solidStyle = false)
-                                    RiskEmBadge(
-                                        riskLevel = asset.riskLevel,
-                                        emScore = asset.emScore,
-                                        textOverride = "EM ${asset.emScore}"
-                                    )
-                                }
                             }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Lihat detail",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = c.onGreenContainer
+                            ) {
+                                Text(
+                                    text = asset.statusEnum.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -408,8 +416,8 @@ fun AdminHomeScreen(
             // Ekspor Audit KARS Card
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                color = c.surfaceCard,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -421,48 +429,39 @@ fun AdminHomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "Ekspor Audit KARS",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = c.greenContainer
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.VerifiedUser,
+                                    imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Ekspor Audit KARS",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    tint = c.onGreenContainer,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "Siap cetak kapan saja tanpa internet",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "Offline",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.onGreenContainer
                                 )
                             }
-                        }
-                        Surface(shape = CircleShape, color = c.greenContainer) {
-                            Text(
-                                text = "Offline",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.onGreenContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
                         }
                     }
-
+                    Text(
+                        text = "Laporan kepatuhan kalibrasi & pemeliharaan untuk akreditasi KARS/JCI dan Direktur RS.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -488,7 +487,7 @@ fun AdminHomeScreen(
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = c.surfaceCard,
+                                containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.primary
                             ),
                             modifier = Modifier
@@ -501,15 +500,6 @@ fun AdminHomeScreen(
                             Text("Ekspor CSV", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
-
-                    TextButton(
-                        onClick = onOpenExport,
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Kustomisasi Periode & Rekap", style = MaterialTheme.typography.labelMedium)
-                    }
                 }
             }
         }
@@ -518,10 +508,11 @@ fun AdminHomeScreen(
 
 @Composable
 private fun SummaryMetricCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconBg: Color,
+    iconFg: Color,
     value: String,
     label: String,
-    sublabel: String,
-    valueColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -536,27 +527,48 @@ private fun SummaryMetricCard(
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                color = valueColor
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = sublabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconFg,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -568,6 +580,7 @@ private fun RiskBreakdownRow(
     count: Int,
     bgColor: Color,
     fgColor: Color,
+    borderColor: Color,
     onClick: () -> Unit
 ) {
     Row(
@@ -575,39 +588,26 @@ private fun RiskBreakdownRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Surface(shape = CircleShape, color = bgColor) {
-                Text(
-                    text = "$label ($range)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = fgColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Surface(
+            shape = CircleShape,
+            color = bgColor,
+            border = BorderStroke(1.dp, borderColor)
         ) {
             Text(
-                text = "$count aset",
-                style = MonoSmallStyle,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                text = "$label ($range)",
+                style = MaterialTheme.typography.labelSmall,
+                color = fgColor,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
+        Text(
+            text = "$count alat",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

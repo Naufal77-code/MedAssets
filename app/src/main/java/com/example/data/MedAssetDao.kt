@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MedAssetDao {
 
-    @Query("SELECT * FROM medical_assets ORDER BY (fScore + rScore + mScore) DESC, code ASC")
+    @Query("SELECT * FROM medical_assets ORDER BY (fScore + rScore + mScore) DESC, rScore DESC, code ASC")
     fun observeAllAssets(): Flow<List<MedicalAssetEntity>>
 
     @Query("SELECT COUNT(*) FROM medical_assets")
@@ -18,6 +18,9 @@ interface MedAssetDao {
 
     @Query("SELECT * FROM medical_assets WHERE code = :code LIMIT 1")
     fun observeAssetByCode(code: String): Flow<MedicalAssetEntity?>
+
+    @Query("SELECT * FROM medical_assets WHERE code = :code LIMIT 1")
+    suspend fun getAssetByCode(code: String): MedicalAssetEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAssets(assets: List<MedicalAssetEntity>)
@@ -39,6 +42,12 @@ interface MedAssetDao {
 
     @Query("SELECT * FROM chat_messages WHERE technicianId = :technicianId ORDER BY createdAt ASC")
     fun observeMessagesForTechnician(technicianId: String): Flow<List<ChatMessageEntity>>
+
+    @Query("DELETE FROM chat_messages WHERE id = :messageId")
+    suspend fun deleteMessage(messageId: Int)
+
+    @Query("UPDATE chat_messages SET text = :newText, isEdited = 1 WHERE id = :messageId")
+    suspend fun updateMessageText(messageId: Int, newText: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessages(messages: List<ChatMessageEntity>)
