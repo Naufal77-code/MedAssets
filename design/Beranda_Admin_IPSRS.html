@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda Admin IPSRS — MedAsset-CMMS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f50bb16147a74c4b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-primary': '#173B57',
+        'teal-secondary': '#159A91',
+        'status-green': '#16A36A',
+        'status-yellow': '#F2B544',
+        'status-red': '#E05252',
+        'status-blue': '#1D4ED8',
+        'primary': '#173B57',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F2FF',
+        'on-primary-container': '#0C334E',
+        'secondary': '#006A64',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D9F5F2',
+        'on-secondary-container': '#003733',
+        'surface': '#F5F7FA',
+        'on-surface': '#14181D',
+        'surface-card': '#FFFFFF',
+        'on-surface-variant': '#42474D',
+        'surface-container': '#EDF1F8',
+        'outline': '#73777E',
+        'outline-variant': '#DFE3EA',
+        'green-container': '#E7F7F0',
+        'on-green-container': '#005232',
+        'yellow-container': '#FEF6E6',
+        'on-yellow-container': '#5F4100',
+        'red-container': '#FDECEC',
+        'on-red-container': '#8D131D',
+        'blue-container': '#EAF0FF',
+        'on-blue-container': '#002682',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <!-- App Shell (390px Mobile Portrait) -->
+  <div class="relative min-h-screen w-full max-w-[393px] mx-auto bg-surface flex flex-col justify-between">
+    <!-- Top Content Wrapper -->
+    <div class="flex flex-col gap-lg px-page-margin pt-lg pb-2xl">
+      <!-- Top App Bar -->
+      <header class="flex items-center justify-between gap-xs">
+        <div class="flex items-center gap-sm min-w-0">
+          <div class="w-9 h-9 rounded-sm bg-primary text-on-primary flex items-center justify-center shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">medical_services</span>
+          </div>
+          <span class="font-headline text-title-md text-primary tracking-tight whitespace-nowrap" data-design-text-token="title-md">
+            MedAsset-CMMS
+          </span>
+        </div>
+        <div class="flex items-center gap-xs shrink-0">
+          <span class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">
+            Admin IPSRS
+          </span>
+          <button type="button" aria-label="Notifikasi kalibrasi dan audit" onclick="showFeedback(&#39;3 pengingat kalibrasi H-7 dan H-30&#39;)" class="relative w-9 h-9 rounded-full bg-surface-card border border-outline-variant text-on-surface flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-on-red-container text-on-primary font-label text-label-sm flex items-center justify-center">3</span>
+          </button>
+          <button type="button" aria-label="Profil Admin IPSRS" onclick="showFeedback(&#39;Masuk sebagai Admin IPSRS (IPSRS-ADM-01)&#39;)" class="w-9 h-9 rounded-full bg-surface-card border border-outline-variant text-on-surface flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Greeting -->
+      <section aria-labelledby="heading-greeting" class="flex flex-col gap-xs">
+        <h1 id="heading-greeting" class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+          Selamat pagi, Admin IPSRS!
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Kelola inventaris aset dan klasifikasi risiko SPK.
+        </p>
+      </section>
+
+      <!-- Quick Action Row -->
+      <div class="grid grid-cols-2 gap-md">
+        <button type="button" onclick="showFeedback(&#39;Membuka formulir tambah aset medis baru&#39;)" class="inline-flex items-center justify-center gap-xs px-md py-md rounded-lg bg-primary text-on-primary font-label text-label-lg shadow-sm transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-lg">Tambah Aset</span>
+        </button>
+        <button type="button" onclick="showFeedback(&#39;Membuka daftar 15 aset medis&#39;)" class="inline-flex items-center justify-center gap-xs px-md py-md rounded-lg bg-primary-container text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitor_heart</span>
+          <span data-design-text-token="label-lg">Daftar Aset</span>
+        </button>
+      </div>
+
+      <!-- Ringkasan Inventaris -->
+      <main class="flex flex-col gap-section">
+        <section aria-labelledby="heading-ringkasan" class="flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <h2 id="heading-ringkasan" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">
+              Ringkasan Inventaris
+            </h2>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Pantau kepatuhan kalibrasi dan sebaran aset rumah sakit.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-md">
+            <button type="button" onclick="showFeedback(&#39;Total 15 aset medis di 4 unit layanan utama&#39;)" class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md text-left hover:bg-surface-container transition-colors">
+              <div class="flex items-center justify-between w-full">
+                <span class="w-9 h-9 rounded-sm bg-primary-container text-primary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
+                </span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">15</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Total Aset</span>
+              </div>
+            </button>
+
+            <button type="button" onclick="showFeedback(&#39;87% aset memenuhi jadwal kalibrasi berkala&#39;)" class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md text-left hover:bg-surface-container transition-colors">
+              <div class="flex items-center justify-between w-full">
+                <span class="w-9 h-9 rounded-sm bg-green-container text-on-green-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                </span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-headline text-headline-md text-on-green-container tabular-nums" data-design-text-token="headline-md">87%</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Terkalibrasi</span>
+              </div>
+            </button>
+
+            <button type="button" onclick="showFeedback(&#39;4 alat berstatus Risiko Kritis perlu perhatian&#39;)" class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md text-left hover:bg-surface-container transition-colors">
+              <div class="flex items-center justify-between w-full">
+                <span class="w-9 h-9 rounded-sm bg-red-container text-on-red-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">error</span>
+                </span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-headline text-headline-md text-on-red-container tabular-nums" data-design-text-token="headline-md">4</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Risiko Kritis</span>
+              </div>
+            </button>
+
+            <button type="button" onclick="showFeedback(&#39;4 alat perlu tindak lanjut perbaikan atau kalibrasi&#39;)" class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md text-left hover:bg-surface-container transition-colors">
+              <div class="flex items-center justify-between w-full">
+                <span class="w-9 h-9 rounded-sm bg-yellow-container text-on-yellow-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">schedule</span>
+                </span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-headline text-headline-md text-on-yellow-container tabular-nums" data-design-text-token="headline-md">4</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Perlu Tindak Lanjut</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Klasifikasi Risiko SPK -->
+        <section aria-labelledby="heading-spk" class="flex flex-col gap-md">
+          <h2 id="heading-spk" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">
+            Klasifikasi Risiko SPK
+          </h2>
+
+          <div class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-md">
+              <span class="px-md py-xs rounded-full bg-red-container text-on-red-container border border-status-red/30 font-label text-label-sm" data-design-text-token="label-sm">
+                Risiko Kritis (EM 15–20)
+              </span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">5 alat</span>
+            </div>
+            <div class="flex items-center justify-between gap-md">
+              <span class="px-md py-xs rounded-full bg-yellow-container text-on-yellow-container border border-status-yellow/40 font-label text-label-sm" data-design-text-token="label-sm">
+                Risiko Tinggi (EM 12–14)
+              </span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">5 alat</span>
+            </div>
+            <div class="flex items-center justify-between gap-md">
+              <span class="px-md py-xs rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-sm" data-design-text-token="label-sm">
+                Risiko Normal (EM &lt; 12)
+              </span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">5 alat</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Aset Baru Terdaftar -->
+        <section aria-labelledby="heading-terdaftar" class="flex flex-col gap-md">
+          <div class="flex items-baseline justify-between gap-sm">
+            <h2 id="heading-terdaftar" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">
+              Aset Baru Terdaftar
+            </h2>
+            <a href="#lihat-semua" onclick="event.preventDefault(); showFeedback(&#39;Menampilkan seluruh 15 aset terdaftar&#39;)" class="font-label text-label-md text-secondary hover:underline shrink-0">
+              <span data-design-text-token="label-md">Lihat Semua</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-md">
+            <article class="bg-surface-card rounded-lg border border-outline-variant p-md shadow-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrF26ybqVX4P5gBducdzW-YzjR8SUrYGgX8QVZnIHfdMxKhavNq5DPJ84evIxG_U9ZRADmY48H1OU_HKOPbXAkziJzb7ZX_GEoAwmIQ80xctYobW3eQebHTBrztR5fdjTM3mZ383GzRQ1twBbe91CnoXhWUXwbhMesijLgmKTkdMpGk5UOc1UT_M-h99Nao2tIX6OXTct6Ly4U350yMvcXFRtBko3P43OKsXJ9mo4hcUY8YzfTkbH7GMJD5cX4vE8" alt="Patient Monitor AST-006" class="w-12 h-12 rounded-sm object-cover bg-surface-container shrink-0" data-stitch-original-src="8357a104b5f9a087===../../images/patient_monitor_thumb.jpg">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">
+                    Patient Monitor
+                  </h3>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                    AST-006 • ICU • EM 14
+                  </p>
+                </div>
+              </div>
+              <span class="px-md py-xs rounded-full bg-on-green-container text-on-primary font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+                Layak Pakai
+              </span>
+            </article>
+
+            <article class="bg-surface-card rounded-lg border border-outline-variant p-md shadow-sm flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAo6Hf4zqU47bXiAI-bsy4RDol7twhakmturJSonzuAz-CtqwMssZwVMGZ0cqN3JXLXgPiSOxKmU8uJJR7zqrhNGUZoNGfQ3-ThJIU0SuubBo-gobQuH-dgX_PULhGP3id927slohP3o62rakT_2mT74WH3j93A5KkbkoR8IiTQ7tPhJm8HcF_3nx9PA-jqR7WF4n79lP4HcZeovQCDXHgyWU3YZXN-ZKEO-slN76pZIMK37Vtn_FBKJSES0A" alt="ECG Machine AST-009" class="w-12 h-12 rounded-sm object-cover bg-surface-container shrink-0" data-stitch-original-src="9e330a95ef6d0a18===../../images/ecg_machine_thumb.jpg">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">
+                    ECG Machine
+                  </h3>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                    AST-009 • IGD • EM 12
+                  </p>
+                </div>
+              </div>
+              <span class="px-md py-xs rounded-full bg-on-green-container text-on-primary font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+                Layak Pakai
+              </span>
+            </article>
+          </div>
+        </section>
+
+        <!-- Ekspor Audit KARS -->
+        <section aria-labelledby="heading-ekspor" class="bg-surface-card rounded-lg border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 id="heading-ekspor" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+              Ekspor Audit KARS
+            </h2>
+            <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-green-container text-on-green-container font-label text-label-sm shrink-0">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm">Offline</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Laporan kepatuhan kalibrasi &amp; pemeliharaan untuk akreditasi KARS/JCI dan Direktur RS.
+          </p>
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" onclick="showFeedback(&#39;Menyiapkan rekap audit KARS/JCI format PDF...&#39;)" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-lg bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="label-md">Ekspor PDF</span>
+            </button>
+            <button type="button" onclick="showFeedback(&#39;Menyiapkan rekap audit KARS/JCI format CSV...&#39;)" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-lg border border-primary bg-surface text-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">table_chart</span>
+              <span data-design-text-token="label-md">Ekspor CSV</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi Utama Admin IPSRS" class="sticky bottom-0 w-full bg-surface-card border-t border-outline-variant px-sm py-sm z-30">
+      <div class="grid grid-cols-4 items-center">
+        <a href="#beranda" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="px-lg py-xs rounded-full bg-primary-container text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+          </span>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Beranda</span>
+        </a>
+        <a href="#aset" onclick="event.preventDefault(); showFeedback(&#39;Membuka Daftar Aset Medis&#39;)" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="px-lg py-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitor_heart</span>
+          </span>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Aset</span>
+        </a>
+        <a href="#ekspor" onclick="event.preventDefault(); showFeedback(&#39;Membuka Ekspor Laporan KARS/JCI&#39;)" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="px-lg py-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
+          </span>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Ekspor</span>
+        </a>
+        <a href="#pengaturan" onclick="event.preventDefault(); showFeedback(&#39;Membuka Pengaturan Admin IPSRS&#39;)" class="flex flex-col items-center gap-xs py-xs text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="px-lg py-xs rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          </span>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Pengaturan</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Non-intrusive Toast Feedback -->
+    <div id="toast-feedback" role="status" aria-live="polite" class="fixed bottom-20 left-1/2 -translate-x-1/2 max-w-[360px] w-max px-lg py-sm rounded-full bg-on-surface text-surface-card font-body text-body-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-surface-enter ease-surface-enter z-50"></div>
+  </div>
+
+  <script>
+    let toastTimer;
+    function showFeedback(message) {
+      const toast = document.getElementById('toast-feedback');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+  </script>
+
+
+</body></html>

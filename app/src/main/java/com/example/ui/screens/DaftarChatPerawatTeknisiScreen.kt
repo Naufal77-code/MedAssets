@@ -1,0 +1,429 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddIcCall
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.CallLogEntity
+import com.example.data.ChatMessageEntity
+import com.example.data.HospitalNurseContact
+import com.example.data.defaultNurseContacts
+import com.example.ui.components.AppModalSheet
+import com.example.ui.components.ContextualTopBar
+import com.example.ui.theme.MedAssetTheme
+
+/**
+ * Layar Daftar Chat & Telepon khusus aktor **Teknisi ATEM**.
+ * Menampilkan daftar Perawat / Ruangan rumah sakit (terpisah penuh dari layar Perawat)
+ * namun terhubung ke thread Room yang sama untuk koordinasi 2 arah.
+ */
+@Composable
+fun DaftarChatPerawatTeknisiScreen(
+    messages: List<ChatMessageEntity>,
+    callLogs: List<CallLogEntity>,
+    technicianName: String,
+    onBack: () -> Unit,
+    onOpenNurseThread: (HospitalNurseContact) -> Unit,
+    onCallNurse: (HospitalNurseContact) -> Unit
+) {
+    BackHandler(onBack = onBack)
+
+    val c = MedAssetTheme.colors
+    var activeTab by rememberSaveable { mutableStateOf("chat") }
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showNursePicker by remember { mutableStateOf(false) }
+
+    val unreadNurseChatCount = remember(messages) {
+        defaultNurseContacts.count { nurse ->
+            messages.any { it.technicianId == nurse.threadKey && it.isFromNurse && !it.isRead }
+        }
+    }
+
+    val filteredNurses = remember(searchQuery, messages) {
+        val q = searchQuery.trim().lowercase()
+        defaultNurseContacts.filter { nurse ->
+            val lastMsg = messages.lastOrNull { it.technicianId == nurse.threadKey }?.text.orEmpty()
+            q.isEmpty() ||
+                nurse.name.lowercase().contains(q) ||
+                nurse.unit.lowercase().contains(q) ||
+                lastMsg.lowercase().contains(q)
+        }
+    }
+
+    val filteredCalls = remember(searchQuery, callLogs) {
+        val q = searchQuery.trim().lowercase()
+        callLogs.filter { log ->
+            q.isEmpty() || log.technicianName.lowercase().contains(q) || log.assetTag.lowercase().contains(q)
+        }
+    }
+
+    Scaffold(
+        containerColor = c.surfaceCard,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showNursePicker = true },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.testTag("tech_chat_fab")
+            ) {
+                Icon(
+                    imageVector = if (activeTab == "chat") Icons.Filled.Add else Icons.Filled.AddIcCall,
+                    contentDescription = if (activeTab == "chat") "Chat perawat baru" else "Hubungi ruangan"
+                )
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(c.surfaceCard)
+        ) {
+            ContextualTopBar(
+                title = "Chat Perawat & Ruangan",
+                subtitle = "Teknisi ATEM • $technicianName",
+                onBack = onBack,
+                trailing = {
+                    IconButton(onClick = {
+                        searchVisible = !searchVisible
+                        if (!searchVisible) searchQuery = ""
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (searchVisible) Icons.Filled.Close else Icons.Filled.Search,
+                                contentDescription = "Cari ruangan atau perawat",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            )
+
+            if (searchVisible) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Cari nama perawat, ruangan, atau pesan...", style = MaterialTheme.typography.bodySmall) },
+                    singleLine = true,
+                    shape = CircleShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
+            // Tabs
+            Row(modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    Triple("chat", "Chat Perawat", unreadNurseChatCount),
+                    Triple("call", "Riwayat Telepon", callLogs.size)
+                ).forEach { (key, label, badge) ->
+                    val selected = activeTab == key
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { activeTab = key },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.size(20.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = badge.toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            if (activeTab == "chat") {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(filteredNurses, key = { it.id }) { nurse ->
+                        val threadMessages = messages.filter { it.technicianId == nurse.threadKey }
+                        val latest = threadMessages.lastOrNull()
+                        val hasUnread = threadMessages.any { it.isFromNurse && !it.isRead }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenNurseThread(nurse) }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (hasUnread) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceContainer
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocalHospital,
+                                        contentDescription = null,
+                                        tint = if (hasUnread) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = "${nurse.name} (${nurse.unit})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = latest?.text ?: "Belum ada laporan masuk dari ${nurse.unit}...",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = latest?.timeLabel ?: "-",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (hasUnread) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(c.greenSolid)
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(filteredCalls, key = { it.id }) { log ->
+                        val matchedNurse = defaultNurseContacts.firstOrNull { it.threadKey == log.technicianId }
+                            ?: defaultNurseContacts.first()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = matchedNurse.initials,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = "${matchedNurse.name} (${matchedNurse.unit})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (log.isOutgoing) Icons.AutoMirrored.Filled.CallReceived else Icons.AutoMirrored.Filled.CallMade,
+                                            contentDescription = null,
+                                            tint = if (log.isOutgoing) c.greenSolid else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "${log.timeLabel} • ${log.durationLabel} • ${log.assetTag}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            IconButton(onClick = { onCallNurse(matchedNurse) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Call,
+                                    contentDescription = "Hubungi ${matchedNurse.name}",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showNursePicker) {
+        AppModalSheet(
+            title = if (activeTab == "chat") "Chat Perawat Ruangan" else "Hubungi Ruangan Perawat",
+            onDismiss = { showNursePicker = false }
+        ) {
+            defaultNurseContacts.forEach { nurse ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable {
+                            showNursePicker = false
+                            if (activeTab == "chat") onOpenNurseThread(nurse) else onCallNurse(nurse)
+                        }
+                        .padding(vertical = 10.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = nurse.initials,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                        Column {
+                            Text(nurse.name, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "${nurse.unit} • ${nurse.extension} • ${nurse.shift}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = if (nurse.isOnline) c.greenContainer else MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Text(
+                            text = if (nurse.isOnline) "Online" else "Standby",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (nurse.isOnline) c.onGreenContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

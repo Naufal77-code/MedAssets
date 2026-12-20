@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk Aplikasi (Admin IPSRS) — MedAsset-CMMS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-primary': '#173B57',
+        'teal-secondary': '#159A91',
+        'status-green': '#16A36A',
+        'status-yellow': '#F2B544',
+        'status-red': '#E05252',
+        'status-blue': '#1D4ED8',
+        'primary': '#173B57',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F2FF',
+        'on-primary-container': '#0C334E',
+        'secondary': '#006A64',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D9F5F2',
+        'on-secondary-container': '#003733',
+        'surface': '#F5F7FA',
+        'on-surface': '#14181D',
+        'surface-card': '#FFFFFF',
+        'on-surface-variant': '#42474D',
+        'surface-container': '#EDF1F8',
+        'outline': '#73777E',
+        'outline-variant': '#DFE3EA',
+        'green-container': '#E7F7F0',
+        'on-green-container': '#005232',
+        'yellow-container': '#FEF6E6',
+        'on-yellow-container': '#5F4100',
+        'red-container': '#FDECEC',
+        'on-red-container': '#8D131D',
+        'blue-container': '#EAF0FF',
+        'on-blue-container': '#002682',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <!-- App Shell (393px Android Portrait) -->
+  <div class="relative min-h-screen w-full max-w-[393px] mx-auto bg-surface flex flex-col justify-between px-page-margin py-2xl">
+    <!-- Top Brand Identity -->
+    <header class="flex flex-col items-center text-center gap-md pt-lg">
+      <div class="w-14 h-14 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-sm">
+        <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">medical_services</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-md text-primary tracking-tight" data-design-text-token="headline-md">
+          MedAsset-CMMS
+        </h1>
+        <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+          Manajemen Aset &amp; Pemeliharaan Alat Medis
+        </p>
+        <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">
+          RS Medika Sejahtera
+        </span>
+      </div>
+    </header>
+    <!-- Main Login Card -->
+    <main class="w-full my-auto py-xl flex flex-col gap-lg">
+      <section aria-labelledby="heading-login" class="bg-surface-card rounded-lg border border-outline-variant p-xl shadow-sm flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h2 id="heading-login" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">
+            Masuk sebagai Admin IPSRS
+          </h2>
+          <p id="login-subtitle" class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Daftarkan inventaris alat medis, tetapkan skor SPK, dan pantau rekap pemeliharaan rumah sakit.
+          </p>
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)" novalidate class="flex flex-col gap-lg">
+          <!-- Peran Pengguna -->
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              Peran Pengguna
+            </span>
+            <div class="grid grid-cols-3 gap-xs" role="radiogroup" aria-label="Peran Pengguna">
+              <button type="button" role="radio" aria-checked="false" onclick="selectRole('Teknisi ATEM', 'ATEM-2026-014', this)" class="role-btn px-xs py-sm rounded border border-outline-variant bg-surface text-on-surface-variant font-label text-label-sm text-center transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+                <span data-design-text-token="label-sm">Teknisi ATEM</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" onclick="selectRole('Admin IPSRS', 'IPSRS-ADM-01', this)" class="role-btn px-xs py-sm rounded border border-secondary bg-secondary-container text-on-secondary-container font-label text-label-sm text-center transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-sm">Admin IPSRS</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" onclick="selectRole('Perawat', 'PRW-ICU-008', this)" class="role-btn px-xs py-sm rounded border border-outline-variant bg-surface text-on-surface-variant font-label text-label-sm text-center transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+                <span data-design-text-token="label-sm">Perawat</span>
+              </button>
+            </div>
+          </div>
+          <!-- ID Pengguna / Email -->
+          <div class="flex flex-col gap-xs">
+            <label id="label-identifier" for="input-identifier" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              ID Admin IPSRS atau Email
+            </label>
+            <div class="relative">
+              <input id="input-identifier" type="text" value="IPSRS-ADM-01" placeholder="Contoh: IPSRS-ADM-01" class="w-full px-md py-sm rounded border border-outline-variant bg-surface text-on-surface font-mono text-mono-sm focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <p id="error-identifier" class="hidden font-body text-body-sm text-on-red-container" data-design-text-token="body-sm">
+              ID Admin IPSRS atau email wajib diisi.
+            </p>
+          </div>
+          <!-- Kata Sandi -->
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <label for="input-password" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+                Kata Sandi
+              </label>
+              <button type="button" onclick="showFeedback('Hubungi admin IPSRS untuk atur ulang kata sandi')" class="font-label text-label-sm text-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded">
+                <span data-design-text-token="label-sm">Lupa Kata Sandi?</span>
+              </button>
+            </div>
+            <div class="relative flex items-center">
+              <input id="input-password" type="password" value="••••••••" placeholder="Masukkan kata sandi" class="w-full pl-md pr-12 py-sm rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" aria-label="Tampilkan atau sembunyikan kata sandi" onclick="togglePasswordVisibility()" class="absolute right-sm w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span id="password-eye-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <p id="error-password" class="hidden font-body text-body-sm text-on-red-container" data-design-text-token="body-sm">
+              Kata sandi wajib diisi.
+            </p>
+          </div>
+          <!-- Primary Login Button -->
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+            <span data-design-text-token="label-lg">Masuk</span>
+          </button>
+        </form>
+      </section>
+      <!-- Offline-First Assurance Banner -->
+      <div class="flex items-start gap-md px-lg py-md rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/20">
+        <span class="material-symbols-outlined text-title-lg text-secondary shrink-0 mt-0.5" aria-hidden="true">offline_pin</span>
+        <div class="flex flex-col gap-xs">
+          <span class="font-title text-title-sm" data-design-text-token="title-sm">
+            Mendukung Mode Offline
+          </span>
+          <span class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+            Catatan pemeliharaan tetap tersimpan di perangkat dan otomatis disinkronkan saat koneksi tersedia.
+          </span>
+        </div>
+      </div>
+    </main>
+    <!-- Footer -->
+    <footer class="flex flex-col items-center text-center gap-xs pt-md">
+      <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+        Instalasi Pemeliharaan Sarana Rumah Sakit
+      </span>
+      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+        Versi 1.0.0
+      </span>
+    </footer>
+    <!-- Non-intrusive Toast Feedback -->
+    <div id="toast-feedback" role="status" aria-live="polite" class="fixed bottom-8 left-1/2 -translate-x-1/2 max-w-[360px] w-max px-lg py-sm rounded-full bg-on-surface text-surface-card font-body text-body-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-surface-enter ease-surface-enter z-50"></div>
+  </div>
+  <script>
+    let toastTimer;
+    function showFeedback(message) {
+      const toast = document.getElementById('toast-feedback');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+    const roleConfigs = {
+      'Teknisi ATEM': {
+        heading: 'Masuk sebagai Teknisi ATEM',
+        subtitle: 'Kelola antrean perbaikan prioritas SPK, terima panggilan darurat ruangan, dan catat hasil kalibrasi.',
+        label: 'ID Teknisi ATEM atau Email',
+        error: 'ID Teknisi ATEM atau email wajib diisi.'
+      },
+      'Admin IPSRS': {
+        heading: 'Masuk sebagai Admin IPSRS',
+        subtitle: 'Daftarkan inventaris alat medis, tetapkan skor SPK, dan pantau rekap pemeliharaan rumah sakit.',
+        label: 'ID Admin IPSRS atau Email',
+        error: 'ID Admin IPSRS atau email wajib diisi.'
+      },
+      'Perawat': {
+        heading: 'Masuk sebagai Perawat',
+        subtitle: 'Masukkan kode aset alat medis dan laporkan kerusakan langsung dari ruangan.',
+        label: 'ID Staf Ruangan atau Email',
+        error: 'ID Staf Ruangan atau email wajib diisi.'
+      }
+    };
+    let currentRole = 'Admin IPSRS';
+    function selectRole(roleName, sampleId, activeBtn) {
+      currentRole = roleName;
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        btn.setAttribute('aria-checked', 'false');
+        btn.classList.remove('border-secondary', 'bg-secondary-container', 'text-on-secondary-container');
+        btn.classList.add('border-outline-variant', 'bg-surface', 'text-on-surface-variant');
+      });
+      activeBtn.setAttribute('aria-checked', 'true');
+      activeBtn.classList.remove('border-outline-variant', 'bg-surface', 'text-on-surface-variant');
+      activeBtn.classList.add('border-secondary', 'bg-secondary-container', 'text-on-secondary-container');
+      const cfg = roleConfigs[roleName];
+      if (cfg) {
+        document.getElementById('heading-login').textContent = cfg.heading;
+        document.getElementById('login-subtitle').textContent = cfg.subtitle;
+        document.getElementById('label-identifier').textContent = cfg.label;
+        document.getElementById('error-identifier').textContent = cfg.error;
+      }
+      const idInput = document.getElementById('input-identifier');
+      if (idInput) {
+        idInput.value = sampleId;
+        idInput.placeholder = 'Contoh: ' + sampleId;
+      }
+      showFeedback('Peran dipilih: ' + roleName);
+    }
+    function togglePasswordVisibility() {
+      const input = document.getElementById('input-password');
+      const icon = document.getElementById('password-eye-icon');
+      if (!input || !icon) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+    function handleLogin(event) {
+      event.preventDefault();
+      const idInput = document.getElementById('input-identifier');
+      const passInput = document.getElementById('input-password');
+      const errId = document.getElementById('error-identifier');
+      const errPass = document.getElementById('error-password');
+      let valid = true;
+      if (!idInput.value.trim()) {
+        errId.classList.remove('hidden');
+        valid = false;
+      } else {
+        errId.classList.add('hidden');
+      }
+      if (!passInput.value.trim()) {
+        errPass.classList.remove('hidden');
+        valid = false;
+      } else {
+        errPass.classList.add('hidden');
+      }
+      if (valid) {
+        showFeedback('Berhasil masuk, membuka Beranda ' + currentRole + '...');
+      }
+    }
+  </script>
+
+</body></html>

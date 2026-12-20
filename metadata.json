@@ -1,0 +1,6 @@
+{
+  "name": "MedAsset-CMMS",
+  "description": "Manajemen aset medis, kepatuhan kalibrasi KARS/JCI, peminjaman alat cadangan, dan pemeliharaan RS Medika Sejahtera.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
