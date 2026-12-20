@@ -10,16 +10,19 @@ import com.example.data.AppNotificationEntity
 import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.AuditReportExporter
+import com.example.data.BaseReportExporter
 import com.example.data.BorrowRequestEntity
 import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
 import com.example.data.HospitalTechnician
+import com.example.data.LocalMedAssetRepository
 import com.example.data.MaintenanceLogEntity
 import com.example.data.MedAssetDatabase
 import com.example.data.MedAssetRepository
 import com.example.data.MedicalAssetEntity
 import com.example.data.PreferencesRepository
 import com.example.data.UserRole
+import com.example.data.activeRepairQueue
 import com.example.data.defaultTechnicians
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,10 +52,11 @@ data class ActiveCallState(
 )
 
 class MedAssetViewModel(
-    private val repository: MedAssetRepository
+    private val repository: MedAssetRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
-    val preferences: StateFlow<AppPreferences> = repository.preferences.preferences.stateIn(
+    val preferences: StateFlow<AppPreferences> = preferencesRepository.preferences.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = AppPreferences()
@@ -116,7 +120,7 @@ class MedAssetViewModel(
 
     fun login(role: UserRole, staffId: String, onDone: (UserRole) -> Unit) {
         viewModelScope.launch {
-            repository.preferences.login(role, staffId.trim())
+            preferencesRepository.login(role, staffId.trim())
             showToast("Berhasil masuk, membuka Beranda ${role.displayName}...")
             onDone(role)
         }
@@ -124,12 +128,12 @@ class MedAssetViewModel(
 
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
-            val currentName = if (preferences.value.role == UserRole.ADMIN_IPSRS) {
-                "${preferences.value.adminName} (${preferences.value.staffId})"
-            } else {
-                preferences.value.nurseName
+            val currentName = when (preferences.value.role) {
+                UserRole.ADMIN_IPSRS -> "${preferences.value.adminName} (${preferences.value.staffId})"
+                UserRole.TEKNISI_ATEM -> preferences.value.techName
+                UserRole.PERAWAT -> preferences.value.nurseName
             }
-            repository.preferences.logout()
+            preferencesRepository.logout()
             showToast("Keluar dari akun $currentName")
             onDone()
         }
@@ -137,77 +141,77 @@ class MedAssetViewModel(
 
     fun updateNurseProfile(name: String, staffId: String, dutyStatus: String) {
         viewModelScope.launch {
-            repository.preferences.updateNurseProfile(name, staffId, dutyStatus)
+            preferencesRepository.updateNurseProfile(name, staffId, dutyStatus)
             showToast("Profil perawat berhasil diperbarui")
         }
     }
 
     fun updateNurseUnit(unit: String) {
         viewModelScope.launch {
-            repository.preferences.updateNurseUnit(unit)
+            preferencesRepository.updateNurseUnit(unit)
             showToast("Ruangan tugas utama diubah ke $unit")
         }
     }
 
     fun setNurseRepairNotif(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setNurseRepairNotif(enabled)
+            preferencesRepository.setNurseRepairNotif(enabled)
             showToast(if (enabled) "Notifikasi alat selesai diaktifkan" else "Notifikasi alat selesai dimatikan")
         }
     }
 
     fun setNurseOfflineCache(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setNurseOfflineCache(enabled)
+            preferencesRepository.setNurseOfflineCache(enabled)
             showToast(if (enabled) "Penyimpanan daftar cadangan offline diaktifkan" else "Penyimpanan daftar cadangan offline dimatikan")
         }
     }
 
     fun updateAdminProfile(name: String, title: String) {
         viewModelScope.launch {
-            repository.preferences.updateAdminProfile(name, title)
+            preferencesRepository.updateAdminProfile(name, title)
             showToast("Profil Admin IPSRS berhasil diperbarui")
         }
     }
 
     fun setAdminAuditReminder(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setAdminAuditReminder(enabled)
+            preferencesRepository.setAdminAuditReminder(enabled)
             showToast("Pengingat rekap audit bulanan ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setAdminCalibrationAlert(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setAdminCalibrationAlert(enabled)
+            preferencesRepository.setAdminCalibrationAlert(enabled)
             showToast("Peringatan kalibrasi jatuh tempo ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setAdminCriticalEscalation(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setAdminCriticalEscalation(enabled)
+            preferencesRepository.setAdminCriticalEscalation(enabled)
             showToast("Eskalasi risiko kritis (EM ≥ 15) ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setAdminOfflineSync(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setAdminOfflineSync(enabled)
+            preferencesRepository.setAdminOfflineSync(enabled)
             showToast("Sinkronisasi data offline ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setDarkMode(enabled)
+            preferencesRepository.setDarkMode(enabled)
             showToast("Mode Gelap ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setLanguage(language: String) {
         viewModelScope.launch {
-            repository.preferences.setLanguage(language)
+            preferencesRepository.setLanguage(language)
             showToast("Bahasa diubah ke $language")
         }
     }
@@ -227,9 +231,53 @@ class MedAssetViewModel(
         }
     }
 
+    fun updateAssetDetails(
+        asset: MedicalAssetEntity,
+        name: String,
+        roomDetail: String,
+        certificateNumber: String,
+        nextCalibration: String
+    ) {
+        viewModelScope.launch {
+            val cleanRoom = roomDetail.trim().ifEmpty { asset.roomDetail }
+            val baseRoom = cleanRoom.substringBefore("•").trim().ifEmpty { asset.room }
+            repository.updateAsset(
+                asset.copy(
+                    name = name.trim().ifEmpty { asset.name },
+                    room = baseRoom,
+                    roomDetail = cleanRoom,
+                    certificateNumber = certificateNumber.trim().ifEmpty { asset.certificateNumber },
+                    nextCalibration = nextCalibration.trim().ifEmpty { asset.nextCalibration }
+                )
+            )
+            showToast("Data aset ${asset.code} berhasil diperbarui")
+        }
+    }
+
+    fun sendEscalationReminder(asset: MedicalAssetEntity) {
+        viewModelScope.launch {
+            val notif = AppNotificationEntity(
+                id = "notif_remind_${asset.code}_${System.currentTimeMillis()}",
+                category = "eskalasi",
+                badgeLabel = "Pengingat Admin",
+                timeLabel = "Baru saja",
+                title = "Eskalasi ${asset.name} (${asset.code})",
+                subtitleMono = "${asset.code} • ${asset.room} • EM ${asset.emScore}",
+                body = "${preferences.value.adminName} mengingatkan tindak lanjut segera untuk ${asset.name} (${asset.statusEnum.label}).",
+                actionLabel = "Lihat Aset",
+                targetAssetCode = asset.code,
+                section = "today",
+                isRead = false,
+                sortOrder = 0
+            )
+            repository.addNotificationIfAbsent(notif)
+            showToast("Pengingat eskalasi ${asset.code} dikirim ke Teknisi ATEM")
+        }
+    }
+
     fun updateAssetStatus(asset: MedicalAssetEntity, newStatus: AssetStatus, note: String) {
         viewModelScope.launch {
-            repository.updateAssetStatus(asset, newStatus, note)
+            repository.updateAssetStatus(asset, newStatus, note, preferences.value.techName)
             showToast("${asset.code} diperbarui menjadi ${newStatus.label}")
         }
     }
@@ -245,7 +293,7 @@ class MedAssetViewModel(
         photoUri: String?
     ) {
         viewModelScope.launch {
-            repository.preferences.updateTechProfile(
+            preferencesRepository.updateTechProfile(
                 name, jobTitle, unit, hospital, nip, phone, email, photoUri
             )
             showToast("Profil teknisi berhasil diperbarui")
@@ -254,35 +302,35 @@ class MedAssetViewModel(
 
     fun setTechCalH30(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setTechCalH30(enabled)
+            preferencesRepository.setTechCalH30(enabled)
             showToast("Pengingat H-30 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setTechCalH7(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setTechCalH7(enabled)
+            preferencesRepository.setTechCalH7(enabled)
             showToast("Pengingat H-7 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setTechPmNotif(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setTechPmNotif(enabled)
+            preferencesRepository.setTechPmNotif(enabled)
             showToast("Notifikasi jadwal PM ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setTechNurseChatNotif(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setTechNurseChatNotif(enabled)
+            preferencesRepository.setTechNurseChatNotif(enabled)
             showToast("Notifikasi chat perawat ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
 
     fun setTechP1Notif(enabled: Boolean) {
         viewModelScope.launch {
-            repository.preferences.setTechP1Notif(enabled)
+            preferencesRepository.setTechP1Notif(enabled)
             showToast("Peringatan prioritas P1 ${if (enabled) "diaktifkan" else "dinonaktifkan"}")
         }
     }
@@ -370,22 +418,27 @@ class MedAssetViewModel(
         technicianId: String,
         text: String,
         photoUri: String? = null,
-        assetTag: String = "AST-001"
+        assetTag: String? = null
     ) {
         if (text.isBlank() && photoUri == null) return
         val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        val sender = preferences.value.nurseName
+        val isFromNurse = preferences.value.role != UserRole.TEKNISI_ATEM
+        val sender = if (isFromNurse) preferences.value.nurseName else preferences.value.techName
+        val resolvedTag = assetTag
+            ?: assets.value.activeRepairQueue().firstOrNull()?.code
+            ?: assets.value.firstOrNull()?.code
+            ?: "AST-001"
         viewModelScope.launch {
             repository.sendMessage(
                 ChatMessageEntity(
                     technicianId = technicianId,
                     senderName = sender,
-                    isFromNurse = true,
+                    isFromNurse = isFromNurse,
                     text = text.ifBlank { "Foto kondisi alat terlampir" },
                     timeLabel = now,
                     photoUri = photoUri,
                     isRead = true,
-                    assetTag = assetTag
+                    assetTag = resolvedTag
                 )
             )
             showToast("Pesan terkirim")
@@ -506,21 +559,15 @@ class MedAssetViewModel(
         viewModelScope.launch {
             try {
                 val targetList = if (singleAsset != null) listOf(singleAsset) else assets.value
+                val exporter: BaseReportExporter = AuditReportExporter.forFormat(format)
+                val title = singleAsset?.let {
+                    "Berkas Audit Aset ${it.code} — ${it.name}"
+                } ?: "Laporan Audit Kepatuhan Kalibrasi KARS/JCI"
                 val file = withContext(Dispatchers.IO) {
-                    if (format.equals("PDF", ignoreCase = true)) {
-                        val title = if (singleAsset != null) {
-                            "Berkas Audit Aset ${singleAsset.code} — ${singleAsset.name}"
-                        } else {
-                            "Laporan Audit Kepatuhan Kalibrasi KARS/JCI"
-                        }
-                        AuditReportExporter.exportPdf(context, period, targetList, title, scopes)
-                    } else {
-                        AuditReportExporter.exportCsv(context, period, targetList)
-                    }
+                    exporter.export(context, period, targetList, title, scopes)
                 }
-                val mime = if (format.equals("PDF", ignoreCase = true)) "application/pdf" else "text/csv"
                 showToast("Laporan $format ($period) siap dibagikan")
-                AuditReportExporter.shareFile(context, file, mime)
+                exporter.share(context, file)
             } catch (e: Exception) {
                 showToast("Gagal membuat laporan: ${e.localizedMessage ?: "Kesalahan tidak diketahui"}")
             }
@@ -547,8 +594,8 @@ class MedAssetViewModel(
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = MedAssetDatabase.getInstance(context)
                     val prefs = PreferencesRepository(context)
-                    val repo = MedAssetRepository(db.medAssetDao(), prefs)
-                    return MedAssetViewModel(repo) as T
+                    val repo: MedAssetRepository = LocalMedAssetRepository(db.medAssetDao())
+                    return MedAssetViewModel(repo, prefs) as T
                 }
             }
     }

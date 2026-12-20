@@ -1,6 +1,12 @@
 package com.example.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -45,6 +51,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.UserRole
+import com.example.data.activeRepairQueue
 import com.example.data.defaultTechnicians
 import com.example.ui.components.BottomNavTab
 import com.example.ui.components.FloatingToastBanner
@@ -75,6 +82,7 @@ import com.example.ui.screens.EditProfilTeknisiScreen
 import com.example.ui.screens.BerandaTeknisiScreen
 import com.example.ui.screens.PengaturanTeknisiScreen
 import com.example.ui.state.MedAssetViewModel
+import com.example.worker.CalibrationWorkScheduler
 import kotlinx.coroutines.delay
 
 object Routes {
@@ -157,6 +165,26 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     val activeCall by viewModel.activeCall.collectAsStateWithLifecycle()
 
     val unreadNotifications = remember(notifications) { notifications.count { !it.isRead } }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            CalibrationWorkScheduler.runImmediateCheck(context)
+        }
+    }
+
+    LaunchedEffect(prefs.isLoggedIn) {
+        if (prefs.isLoggedIn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     var toastMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(viewModel) {
@@ -390,6 +418,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
+                        isTechnicianMode = prefs.role == UserRole.TEKNISI_ATEM,
                         showBackButton = true,
                         onBack = {
                             if (!navController.popBackStack()) {
@@ -421,19 +450,40 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         viewModel.markThreadRead(technician.id)
                     }
 
+                    val linkedAsset = remember(threadMessages, assets) {
+                        val lastTag = threadMessages.lastOrNull { it.assetTag.isNotBlank() }?.assetTag
+                        assets.firstOrNull { it.code == lastTag }
+                            ?: assets.activeRepairQueue().firstOrNull()
+                            ?: assets.firstOrNull()
+                    }
+
                     ObrolanChatScreen(
                         technician = technician,
                         messages = threadMessages,
+                        isTechnicianMode = prefs.role == UserRole.TEKNISI_ATEM,
+                        nurseName = prefs.nurseName,
+                        nurseUnit = prefs.nurseUnit,
+                        linkedAsset = linkedAsset,
                         onBack = { navController.popBackStack() },
                         onCall = {
-                            viewModel.startCall(technician)
+                            viewModel.startCall(
+                                technician = technician,
+                                assetLabel = linkedAsset?.let { "${it.name} • ${it.code} (${it.room})" }
+                                    ?: "Ventilator • AST-001 (ICU)"
+                            )
                             navController.navigate(Routes.ACTIVE_CALL)
                         },
                         onSendMessage = { text, photoUri ->
-                            viewModel.sendChatMessage(technician.id, text, photoUri)
+                            viewModel.sendChatMessage(
+                                technicianId = technician.id,
+                                text = text,
+                                photoUri = photoUri,
+                                assetTag = linkedAsset?.code
+                            )
                         },
                         onDeleteMessage = viewModel::deleteMessage,
-                        onEditMessage = viewModel::editMessage
+                        onEditMessage = viewModel::editMessage,
+                        onShowMessage = viewModel::showToast
                     )
                 }
 
@@ -453,6 +503,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.chatThreadRoute(activeCall.technician.id)) {
                                 launchSingleTop = true
                             }
+                        },
+                        onDialCellular = {
+                            viewModel.dialPhoneNumber(context, activeCall.technician.phone)
                         },
                         onEndCall = {
                             viewModel.endCall()
@@ -563,10 +616,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         asset = asset,
                         maintenanceLogs = logs,
                         onBack = { navController.popBackStack() },
-                        onUpdateRoom = viewModel::updateAssetRoom,
-                        onSendReminder = { item ->
-                            viewModel.showToast("Pengingat eskalasi ${item.code} dikirim ke Teknisi ATEM")
-                        },
+                        onUpdateAsset = viewModel::updateAssetDetails,
+                        onSendReminder = viewModel::sendEscalationReminder,
                         onExportAssetPdf = { item ->
                             viewModel.exportReport(
                                 context = context,
@@ -586,7 +637,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onSave = { newAsset ->
                             viewModel.saveNewAsset(newAsset)
                             navController.popBackStack()
-                        }
+                        },
+                        onShowMessage = viewModel::showToast
                     )
                 }
 
@@ -627,7 +679,10 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onBack = { navController.popBackStack() },
                         onUpdateProfile = viewModel::updateAdminProfile,
                         onToggleAuditReminder = viewModel::setAdminAuditReminder,
-                        onToggleCalibrationAlert = viewModel::setAdminCalibrationAlert,
+                        onToggleCalibrationAlert = { enabled ->
+                            viewModel.setAdminCalibrationAlert(enabled)
+                            if (enabled) CalibrationWorkScheduler.runImmediateCheck(context)
+                        },
                         onToggleCriticalEscalation = viewModel::setAdminCriticalEscalation,
                         onToggleOfflineSync = viewModel::setAdminOfflineSync,
                         onToggleDarkMode = viewModel::setDarkMode,
@@ -700,6 +755,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 composable(Routes.TECH_PHONE_REPORT) {
                     CatatLaporanTeleponScreen(
                         assets = assets,
+                        messages = messages,
                         showBackButton = false,
                         onBack = {
                             navController.navigate(Routes.TECH_HOME) {
@@ -711,7 +767,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.TECH_SPK_QUEUE) {
                                 popUpTo(Routes.TECH_HOME) { saveState = true }
                             }
-                        }
+                        },
+                        onShowMessage = viewModel::showToast
                     )
                 }
 
@@ -790,7 +847,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 target, type, tech, date, desc, parts, status, nextDate, freq, reminder, before, after
                             )
                             navController.popBackStack()
-                        }
+                        },
+                        onShowMessage = viewModel::showToast
                     )
                 }
 
@@ -820,8 +878,14 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         prefs = prefs,
                         onBack = { navController.popBackStack() },
                         onEditProfile = { navController.navigate(Routes.TECH_EDIT_PROFILE) },
-                        onToggleH30 = viewModel::setTechCalH30,
-                        onToggleH7 = viewModel::setTechCalH7,
+                        onToggleH30 = { enabled ->
+                            viewModel.setTechCalH30(enabled)
+                            if (enabled) CalibrationWorkScheduler.runImmediateCheck(context)
+                        },
+                        onToggleH7 = { enabled ->
+                            viewModel.setTechCalH7(enabled)
+                            if (enabled) CalibrationWorkScheduler.runImmediateCheck(context)
+                        },
                         onTogglePmNotif = viewModel::setTechPmNotif,
                         onToggleNurseChatNotif = viewModel::setTechNurseChatNotif,
                         onToggleP1Notif = viewModel::setTechP1Notif,

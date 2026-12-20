@@ -80,6 +80,47 @@ fun computeRiskLevel(emScore: Int): RiskLevel = when {
     else -> RiskLevel.NORMAL
 }
 
+/**
+ * Extension function: mengurutkan antrean SPK sesuai aturan PAIM.
+ * 1) Status Rusak didahulukan dari Dalam Perbaikan, 2) Skor EM tertinggi,
+ * 3) Tie-breaker skor R (Risiko) tertinggi, 4) FIFO berdasarkan waktu laporan (updatedAt).
+ */
+fun List<MedicalAssetEntity>.sortedBySpkPriority(): List<MedicalAssetEntity> =
+    sortedWith(
+        compareByDescending<MedicalAssetEntity> { it.statusEnum == AssetStatus.RUSAK }
+            .thenByDescending { it.emScore }
+            .thenByDescending { it.rScore }
+            .thenBy { it.updatedAt }
+    )
+
+/** Extension function: hanya alat Rusak / Dalam Perbaikan, sudah terurut prioritas SPK. */
+fun List<MedicalAssetEntity>.activeRepairQueue(): List<MedicalAssetEntity> =
+    filter { it.statusEnum == AssetStatus.RUSAK || it.statusEnum == AssetStatus.PERBAIKAN }
+        .sortedBySpkPriority()
+
+/** Extension function: sisa hari menuju jadwal kalibrasi (null bila tanggal tidak valid). */
+fun MedicalAssetEntity.daysUntilCalibration(nowMillis: Long = System.currentTimeMillis()): Long? =
+    nextCalibration.parseIndoDateOrNull()?.let { dueMillis -> daysBetween(nowMillis, dueMillis) }
+
+/** Tahap pengingat kalibrasi sesuai spesifikasi: H-30, H-7, dan jatuh tempo. */
+enum class CalibrationAlert(val label: String) {
+    OVERDUE("Jatuh Tempo"),
+    H7("H-7"),
+    H30("H-30"),
+    NONE("Aman")
+}
+
+/** Extension function: menentukan tahap pengingat kalibrasi sebuah aset. */
+fun MedicalAssetEntity.calibrationAlert(nowMillis: Long = System.currentTimeMillis()): CalibrationAlert {
+    val days = daysUntilCalibration(nowMillis) ?: return CalibrationAlert.NONE
+    return when {
+        days <= 0 -> CalibrationAlert.OVERDUE
+        days <= 7 -> CalibrationAlert.H7
+        days <= 30 -> CalibrationAlert.H30
+        else -> CalibrationAlert.NONE
+    }
+}
+
 @DrawableRes
 fun resolveAssetDrawable(imageKey: String): Int {
     val k = imageKey.trim().lowercase()

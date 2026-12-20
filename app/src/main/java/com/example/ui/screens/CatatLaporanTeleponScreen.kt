@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,17 +49,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.data.ChatMessageEntity
 import com.example.data.MedicalAssetEntity
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.OutlinedDropdownField
 import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.SectionCard
+import com.example.ui.components.rememberPhotoAttachmentController
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
 @Composable
 fun CatatLaporanTeleponScreen(
     assets: List<MedicalAssetEntity>,
+    messages: List<ChatMessageEntity> = emptyList(),
     showBackButton: Boolean = true,
     onBack: () -> Unit,
     onSubmit: (
@@ -70,7 +71,8 @@ fun CatatLaporanTeleponScreen(
         complaint: String,
         backupStatus: String,
         photoUri: String?
-    ) -> Unit
+    ) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     if (showBackButton) {
         BackHandler(onBack = onBack)
@@ -80,21 +82,22 @@ fun CatatLaporanTeleponScreen(
     val defaultAsset = remember(assets) {
         assets.firstOrNull { it.code == "AST-001" } ?: assets.firstOrNull()
     }
-    var selectedAssetCode by remember(defaultAsset) { mutableStateOf(defaultAsset?.code ?: "") }
+    var selectedAssetCode by rememberSaveable(defaultAsset?.code) { mutableStateOf(defaultAsset?.code ?: "") }
     val selectedAsset = remember(assets, selectedAssetCode) {
         assets.firstOrNull { it.code == selectedAssetCode } ?: defaultAsset
     }
 
-    var selectedRoom by remember { mutableStateOf("ICU") }
-    var selectedComplaint by remember { mutableStateOf("Selang / Bocor") }
-    var selectedBackup by remember { mutableStateOf("Sudah pakai cadangan") }
-    var photoUri by remember { mutableStateOf<String?>(null) }
+    var selectedRoom by rememberSaveable { mutableStateOf("ICU") }
+    var selectedComplaint by rememberSaveable { mutableStateOf("Selang / Bocor") }
+    var extraNote by rememberSaveable { mutableStateOf("") }
+    var selectedBackup by rememberSaveable { mutableStateOf("Sudah pakai cadangan") }
+    var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) photoUri = uri.toString()
-    }
+    val photoController = rememberPhotoAttachmentController(
+        sheetTitle = "Foto Bukti Laporan",
+        onPhotoSelected = { uri -> photoUri = uri },
+        onPermissionDenied = onShowMessage
+    )
 
     Column(
         modifier = Modifier
@@ -168,10 +171,33 @@ fun CatatLaporanTeleponScreen(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary,
                         onClick = {
-                            selectedAssetCode = assets.firstOrNull { it.code == "AST-001" }?.code ?: selectedAssetCode
-                            selectedRoom = "ICU"
-                            selectedComplaint = "Selang / Bocor"
-                            selectedBackup = "Sudah pakai cadangan"
+                            val latestNurseMsg = messages.lastOrNull { it.isFromNurse }
+                            if (latestNurseMsg != null) {
+                                val matchedAsset = assets.firstOrNull { it.code == latestNurseMsg.assetTag }
+                                    ?: assets.firstOrNull { it.code == "AST-001" }
+                                if (matchedAsset != null) {
+                                    selectedAssetCode = matchedAsset.code
+                                    selectedRoom = when {
+                                        matchedAsset.room.contains("ICU", true) -> "ICU"
+                                        matchedAsset.room.contains("IGD", true) -> "IGD"
+                                        matchedAsset.room.contains("Rawat", true) -> "R. Inap"
+                                        matchedAsset.room.contains("Poli", true) -> "Poli"
+                                        else -> selectedRoom
+                                    }
+                                }
+                                val lower = latestNurseMsg.text.lowercase()
+                                selectedComplaint = when {
+                                    lower.contains("mati") -> "Mati Total"
+                                    lower.contains("sensor") || lower.contains("kalib") -> "Sensor Error"
+                                    lower.contains("alarm") || lower.contains("layar") -> "Alarm / Layar"
+                                    else -> "Selang / Bocor"
+                                }
+                                extraNote = latestNurseMsg.text.take(120)
+                                latestNurseMsg.photoUri?.takeIf { !it.startsWith("drawable://") }?.let { photoUri = it }
+                                onShowMessage("Form diisi dari chat terakhir ${latestNurseMsg.senderName}")
+                            } else {
+                                onShowMessage("Belum ada pesan baru dari perawat")
+                            }
                         },
                         modifier = Modifier.testTag("phone_report_autofill_chat")
                     ) {
@@ -304,18 +330,20 @@ fun CatatLaporanTeleponScreen(
                             }
                         }
                         OutlinedTextField(
-                            value = "",
-                            onValueChange = {},
+                            value = extraNote,
+                            onValueChange = { extraNote = it },
                             placeholder = { Text("Catatan tambahan singkat (opsional)...", style = MaterialTheme.typography.bodySmall) },
                             singleLine = true,
                             shape = RoundedCornerShape(10.dp),
-                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("phone_report_extra_note")
                         )
                     }
 
@@ -347,9 +375,7 @@ fun CatatLaporanTeleponScreen(
                                 RoundedCornerShape(12.dp)
                             )
                             .clickable {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
+                                photoController.openChooser()
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -436,7 +462,12 @@ fun CatatLaporanTeleponScreen(
             Button(
                 onClick = {
                     if (selectedAsset != null) {
-                        onSubmit(selectedAsset, selectedRoom, selectedComplaint, selectedBackup, photoUri)
+                        val finalComplaint = if (extraNote.isNotBlank()) {
+                            "$selectedComplaint — ${extraNote.trim()}"
+                        } else {
+                            selectedComplaint
+                        }
+                        onSubmit(selectedAsset, selectedRoom, finalComplaint, selectedBackup, photoUri)
                     }
                 },
                 shape = RoundedCornerShape(12.dp),

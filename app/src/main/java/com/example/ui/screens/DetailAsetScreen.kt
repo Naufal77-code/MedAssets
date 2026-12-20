@@ -67,7 +67,13 @@ fun DetailAsetScreen(
     asset: MedicalAssetEntity?,
     maintenanceLogs: List<MaintenanceLogEntity>,
     onBack: () -> Unit,
-    onUpdateRoom: (MedicalAssetEntity, String) -> Unit,
+    onUpdateAsset: (
+        asset: MedicalAssetEntity,
+        name: String,
+        roomDetail: String,
+        certificateNumber: String,
+        nextCalibration: String
+    ) -> Unit,
     onSendReminder: (MedicalAssetEntity) -> Unit,
     onExportAssetPdf: (MedicalAssetEntity) -> Unit
 ) {
@@ -547,16 +553,45 @@ fun DetailAsetScreen(
     }
 
     if (showEditModal && asset != null) {
-        var roomInput by remember { mutableStateOf(asset.roomDetail) }
+        var nameInput by remember(asset.code) { mutableStateOf(asset.name) }
+        var roomInput by remember(asset.code) { mutableStateOf(asset.roomDetail) }
+        var certInput by remember(asset.code) { mutableStateOf(asset.certificateNumber) }
+        var nextCalInput by remember(asset.code) { mutableStateOf(asset.nextCalibration) }
         AppModalSheet(
-            title = "Edit Data Lokasi Aset",
+            title = "Edit Data Aset • ${asset.code}",
             onDismiss = { showEditModal = false }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    label = { Text("Nama Alat Medis") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
                     value = roomInput,
                     onValueChange = { roomInput = it },
                     label = { Text("Lokasi & Detail Ruangan") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = certInput,
+                    onValueChange = { certInput = it },
+                    label = { Text("Nomor Sertifikat BPFK") },
+                    textStyle = MonoSmallStyle,
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = nextCalInput,
+                    onValueChange = { nextCalInput = it },
+                    label = { Text("Kalibrasi Berikutnya") },
+                    textStyle = MonoSmallStyle,
                     singleLine = true,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -574,8 +609,14 @@ fun DetailAsetScreen(
                     ) { Text("Batal") }
                     Button(
                         onClick = {
-                            if (roomInput.isNotBlank()) {
-                                onUpdateRoom(asset, roomInput.trim())
+                            if (roomInput.isNotBlank() && nameInput.isNotBlank()) {
+                                onUpdateAsset(
+                                    asset,
+                                    nameInput.trim(),
+                                    roomInput.trim(),
+                                    certInput.trim(),
+                                    nextCalInput.trim()
+                                )
                                 showEditModal = false
                             }
                         },

@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +57,7 @@ import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.OutlinedDropdownField
 import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.SectionCard
+import com.example.ui.components.rememberPhotoAttachmentController
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 import com.example.ui.theme.MonoTitleStyle
@@ -68,38 +67,37 @@ import kotlin.random.Random
 fun TambahAsetScreen(
     existingCount: Int,
     onBack: () -> Unit,
-    onSave: (MedicalAssetEntity) -> Unit
+    onSave: (MedicalAssetEntity) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
     val c = MedAssetTheme.colors
-    var pickedPhotoUri by remember { mutableStateOf<String?>(null) }
-    var name by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf(String.format("AST-%03d", existingCount + 1)) }
-    var brand by remember { mutableStateOf("") }
-    var serialNumber by remember { mutableStateOf("") }
+    var pickedPhotoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf(String.format("AST-%03d", existingCount + 1)) }
+    var brand by rememberSaveable { mutableStateOf("") }
+    var serialNumber by rememberSaveable { mutableStateOf("") }
     var serialError by remember { mutableStateOf(false) }
-    var year by remember { mutableStateOf("2026") }
-    var room by remember { mutableStateOf("ICU") }
+    var year by rememberSaveable { mutableStateOf("2026") }
+    var room by rememberSaveable { mutableStateOf("ICU") }
 
-    var fScore by remember { mutableIntStateOf(7) }
-    var rScore by remember { mutableIntStateOf(4) }
-    var mScore by remember { mutableIntStateOf(3) }
+    var fScore by rememberSaveable { mutableIntStateOf(7) }
+    var rScore by rememberSaveable { mutableIntStateOf(4) }
+    var mScore by rememberSaveable { mutableIntStateOf(3) }
 
     val emScore = computeEmScore(fScore, rScore, mScore)
     val riskLevel = computeRiskLevel(emScore)
     val frequencyLabel = "${riskLevel.pmIntervalMonths} bulan sekali"
 
-    var nextPmDate by remember { mutableStateOf("03/07/2027") }
-    var reminderEnabled by remember { mutableStateOf(true) }
+    var nextPmDate by rememberSaveable { mutableStateOf("03/07/2027") }
+    var reminderEnabled by rememberSaveable { mutableStateOf(true) }
 
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            pickedPhotoUri = uri.toString()
-        }
-    }
+    val photoController = rememberPhotoAttachmentController(
+        sheetTitle = "Foto Aset Medis",
+        onPhotoSelected = { uri -> pickedPhotoUri = uri },
+        onPermissionDenied = onShowMessage
+    )
 
     Column(
         modifier = Modifier
@@ -130,9 +128,7 @@ fun TambahAsetScreen(
                         RoundedCornerShape(16.dp)
                     )
                     .clickable {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        photoController.openChooser()
                     }
                     .testTag("add_asset_photo_picker"),
                 contentAlignment = Alignment.Center
@@ -168,7 +164,7 @@ fun TambahAsetScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Ketuk untuk memilih dari galeri perangkat",
+                            text = "Ketuk untuk ambil dari kamera atau galeri",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

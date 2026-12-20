@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +66,11 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.ChatMessageEntity
 import com.example.data.HospitalTechnician
+import com.example.data.MedicalAssetEntity
 import com.example.ui.components.AppModalSheet
+import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
+import com.example.ui.components.rememberPhotoAttachmentController
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
@@ -77,29 +78,34 @@ import com.example.ui.theme.MonoSmallStyle
 fun ObrolanChatScreen(
     technician: HospitalTechnician,
     messages: List<ChatMessageEntity>,
+    isTechnicianMode: Boolean = false,
+    nurseName: String = "Ns. Rina Kartika",
+    nurseUnit: String = "Unit ICU",
+    linkedAsset: MedicalAssetEntity? = null,
     onBack: () -> Unit,
     onCall: () -> Unit,
     onSendMessage: (String, String?) -> Unit,
     onDeleteMessage: (Int) -> Unit = {},
-    onEditMessage: (Int, String) -> Unit = { _, _ -> }
+    onEditMessage: (Int, String) -> Unit = { _, _ -> },
+    onShowMessage: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
     val clipboardManager = LocalClipboardManager.current
-    var inputText by remember { mutableStateOf("") }
+    var inputText by rememberSaveable { mutableStateOf("") }
     var selectedMsg by remember { mutableStateOf<ChatMessageEntity?>(null) }
-    var replyText by remember { mutableStateOf<String?>(null) }
-    var editingMsgId by remember { mutableStateOf<Int?>(null) }
+    var replyText by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingMsgId by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
 
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onSendMessage(inputText.ifBlank { "Foto kondisi alat terbaru" }, uri.toString())
+    val photoController = rememberPhotoAttachmentController(
+        sheetTitle = "Kirim Foto Kondisi Alat",
+        onPhotoSelected = { uri ->
+            onSendMessage(inputText.ifBlank { "Foto kondisi alat terbaru" }, uri)
             inputText = ""
-        }
-    }
+        },
+        onPermissionDenied = onShowMessage
+    )
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -137,7 +143,7 @@ fun ObrolanChatScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = technician.name,
+                                text = if (isTechnicianMode) nurseName else technician.name,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
@@ -153,7 +159,7 @@ fun ObrolanChatScreen(
                                         .background(c.greenSolid)
                                 )
                                 Text(
-                                    text = "${technician.roleLabel} • Online",
+                                    text = if (isTechnicianMode) "Perawat $nurseUnit • Online" else "${technician.roleLabel} • Online",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -182,30 +188,35 @@ fun ObrolanChatScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 AssetThumbnail(
-                                    categoryKey = "ventilator",
-                                    contentDescription = "Ventilator Mekanik",
+                                    categoryKey = linkedAsset?.categoryKey ?: "ventilator",
+                                    contentDescription = linkedAsset?.name ?: "Ventilator Mekanik",
+                                    photoUri = linkedAsset?.photoUri,
                                     size = 40.dp
                                 )
                                 Column {
                                     Text(
-                                        text = "AST-001 • Ruang ICU",
+                                        text = "${linkedAsset?.code ?: "AST-001"} • Ruang ${linkedAsset?.room ?: "ICU"}",
                                         style = MonoSmallStyle,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "Ventilator Mekanik",
+                                        text = linkedAsset?.name ?: "Ventilator Mekanik",
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
-                            Surface(shape = CircleShape, color = c.yellowContainer) {
-                                Text(
-                                    text = "Ditangani",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.onYellowContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
+                            if (linkedAsset != null) {
+                                AssetStatusPill(status = linkedAsset.statusEnum, solidStyle = false)
+                            } else {
+                                Surface(shape = CircleShape, color = c.yellowContainer) {
+                                    Text(
+                                        text = "Ditangani",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = c.onYellowContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -267,11 +278,12 @@ fun ObrolanChatScreen(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(
-                            "Menuju ruangan",
-                            "Ambil suku cadang",
-                            "Perbaikan selesai"
-                        ).forEach { quick ->
+                        val quickReplies = if (isTechnicianMode) {
+                            listOf("Menuju ruangan", "Ambil suku cadang", "Perbaikan selesai")
+                        } else {
+                            listOf("Mohon segera dicek", "Sudah pakai alat cadangan", "Alat error di ruang")
+                        }
+                        quickReplies.forEach { quick ->
                             Surface(
                                 shape = CircleShape,
                                 color = c.surfaceCard,
@@ -298,7 +310,7 @@ fun ObrolanChatScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         IconButton(onClick = {
-                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            photoController.openChooser()
                         }) {
                             Icon(
                                 imageVector = Icons.Filled.PhotoCamera,
@@ -336,11 +348,14 @@ fun ObrolanChatScreen(
                                 .testTag("send_message_button")
                                 .clickable {
                                     if (inputText.isNotBlank()) {
-                                        if (editingMsgId != null) {
-                                            onEditMessage(editingMsgId!!, inputText.trim())
+                                        val targetEditId = editingMsgId
+                                        if (targetEditId != null) {
+                                            onEditMessage(targetEditId, inputText.trim())
                                             editingMsgId = null
                                         } else {
-                                            val finalMsg = if (replyText != null) "↩️ Balas: \"$replyText\"\n${inputText.trim()}" else inputText.trim()
+                                            val finalMsg = replyText?.let { quoted ->
+                                                "↩️ Balas: \"$quoted\"\n${inputText.trim()}"
+                                            } ?: inputText.trim()
                                             onSendMessage(finalMsg, null)
                                             replyText = null
                                         }
@@ -381,7 +396,7 @@ fun ObrolanChatScreen(
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
                             Text(
-                                text = "Hari Ini • Tiket #LP-204",
+                                text = "Hari Ini • ${linkedAsset?.escalationTicket?.ifBlank { null } ?: "Koordinasi ${linkedAsset?.code ?: "ATEM"}"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -391,14 +406,15 @@ fun ObrolanChatScreen(
                 }
 
                 items(messages, key = { it.id }) { msg ->
+                    val isOwnMessage = if (isTechnicianMode) !msg.isFromNurse else msg.isFromNurse
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = if (msg.isFromNurse) Alignment.End else Alignment.Start
+                        horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start
                     ) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = if (msg.isFromNurse) MaterialTheme.colorScheme.primary else c.surfaceCard,
-                            border = if (msg.isFromNurse) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = if (isOwnMessage) MaterialTheme.colorScheme.primary else c.surfaceCard,
+                            border = if (isOwnMessage) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             shadowElevation = 0.5.dp,
                             modifier = Modifier
                                 .widthIn(max = 290.dp)
@@ -426,7 +442,7 @@ fun ObrolanChatScreen(
                                 Text(
                                     text = msg.text,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (msg.isFromNurse) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    color = if (isOwnMessage) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(horizontal = if (msg.photoUri != null) 4.dp else 0.dp)
                                 )
                             }
@@ -437,7 +453,7 @@ fun ObrolanChatScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = msg.timeLabel,
+                                text = "${msg.senderName} • ${msg.timeLabel}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -448,7 +464,7 @@ fun ObrolanChatScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (msg.isFromNurse) {
+                            if (isOwnMessage) {
                                 Icon(
                                     imageVector = Icons.Filled.DoneAll,
                                     contentDescription = "Dibaca",
@@ -463,8 +479,7 @@ fun ObrolanChatScreen(
         }
     )
 
-    if (selectedMsg != null) {
-        val msg = selectedMsg!!
+    selectedMsg?.let { msg ->
         AppModalSheet(
             title = "Opsi Pesan",
             onDismiss = { selectedMsg = null }
@@ -512,7 +527,8 @@ fun ObrolanChatScreen(
                     }
                 }
 
-                if (msg.isFromNurse) {
+                val isOwnSelected = if (isTechnicianMode) !msg.isFromNurse else msg.isFromNurse
+                if (isOwnSelected) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surface,

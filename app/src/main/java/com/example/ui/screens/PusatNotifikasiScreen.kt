@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,62 +58,28 @@ fun PusatNotifikasiScreen(
     BackHandler(onBack = onBack)
 
     val c = MedAssetTheme.colors
-    var selectedCategory by remember { mutableStateOf("Semua") }
+    var selectedCategory by rememberSaveable { mutableStateOf("Semua") }
 
-    val actualNotifications = remember(notifications, roleSubtitle) {
-        if (roleSubtitle.contains("Perawat", ignoreCase = true) || roleSubtitle.contains("ICU", ignoreCase = true) || roleSubtitle.contains("Unit", ignoreCase = true)) {
-            listOf(
-                AppNotificationEntity(
-                    id = "nurse_notif_1", category = "eskalasi", badgeLabel = "Selesai Diperbaiki",
-                    timeLabel = "10 menit lalu",
-                    title = "Ventilator ICU Telah Selesai",
-                    subtitleMono = "AST-001 • Ruangan ICU",
-                    body = "Teknisi Budi Santoso, S.T. telah menyelesaikan perbaikan sirkuit ventilator ICU. Alat kembali berstatus Layak Pakai.",
-                    actionLabel = "Lihat Detail", targetAssetCode = "AST-001",
-                    section = "today", isRead = false, sortOrder = 1
-                ),
-                AppNotificationEntity(
-                    id = "nurse_notif_2", category = "inventaris", badgeLabel = "Peminjaman",
-                    timeLabel = "45 menit lalu",
-                    title = "Peminjaman Alat Disetujui",
-                    subtitleMono = "AST-016 • Gudang Alat IGD",
-                    body = "Pengajuan peminjaman 1 unit Ventilator Cadangan untuk ICU - Bed 1 telah dicatat. Silakan ambil unit di Gudang Alat IGD.",
-                    actionLabel = "Lihat Cadangan", targetAssetCode = "AST-016",
-                    section = "today", isRead = false, sortOrder = 2
-                ),
-                AppNotificationEntity(
-                    id = "nurse_notif_3", category = "eskalasi", badgeLabel = "Pesan ATEM",
-                    timeLabel = "1 jam lalu",
-                    title = "Pesan Baru dari Budi Santoso",
-                    subtitleMono = "Teknisi ATEM • Shift Pagi",
-                    body = "\"Siap Ns. Rina, laporan sudah masuk. Saya sedang ambil selang pengganti di gudang ATEM...\"",
-                    actionLabel = "Buka Chat", targetAssetCode = "AST-001",
-                    section = "today", isRead = true, sortOrder = 3
-                ),
-                AppNotificationEntity(
-                    id = "nurse_notif_4", category = "inventaris", badgeLabel = "Stok Cadangan",
-                    timeLabel = "Kemarin",
-                    title = "Stok Infusion Pump Siap Pakai",
-                    subtitleMono = "Rawat Inap Lt. 2 • 3 unit",
-                    body = "3 unit Infusion Pump cadangan tersedia di Rawat Inap Lt. 2 untuk penggantian darurat cepat.",
-                    actionLabel = null, targetAssetCode = "AST-005",
-                    section = "earlier", isRead = true, sortOrder = 4
-                )
-            )
+    val isNurse = roleSubtitle.contains("Perawat", ignoreCase = true) ||
+        roleSubtitle.contains("ICU", ignoreCase = true) ||
+        roleSubtitle.contains("Unit", ignoreCase = true)
+
+    val actualNotifications = remember(notifications, isNurse) {
+        if (isNurse) {
+            notifications.filter { it.category != "audit" }
         } else {
             notifications
         }
     }
 
-    val isNurse = roleSubtitle.contains("Perawat", ignoreCase = true) || roleSubtitle.contains("ICU", ignoreCase = true) || roleSubtitle.contains("Unit", ignoreCase = true)
     val unreadCount = actualNotifications.count { !it.isRead }
 
     val filtered = remember(actualNotifications, selectedCategory, isNurse) {
         if (isNurse) {
             when (selectedCategory) {
-                "Selesai" -> actualNotifications.filter { it.category == "eskalasi" }
                 "Peminjaman" -> actualNotifications.filter { it.category == "inventaris" }
-                "Pesan ATEM" -> actualNotifications.filter { it.category == "chat" || it.badgeLabel.contains("Pesan") }
+                "Eskalasi" -> actualNotifications.filter { it.category == "eskalasi" }
+                "Kalibrasi" -> actualNotifications.filter { it.category == "kalibrasi" }
                 else -> actualNotifications
             }
         } else {
@@ -167,19 +134,19 @@ fun PusatNotifikasiScreen(
                     )
                     if (isNurse) {
                         SelectablePillChip(
-                            label = "Selesai",
-                            selected = selectedCategory == "Selesai",
-                            onClick = { selectedCategory = "Selesai" }
-                        )
-                        SelectablePillChip(
                             label = "Peminjaman",
                             selected = selectedCategory == "Peminjaman",
                             onClick = { selectedCategory = "Peminjaman" }
                         )
                         SelectablePillChip(
-                            label = "Pesan ATEM",
-                            selected = selectedCategory == "Pesan ATEM",
-                            onClick = { selectedCategory = "Pesan ATEM" }
+                            label = "Eskalasi",
+                            selected = selectedCategory == "Eskalasi",
+                            onClick = { selectedCategory = "Eskalasi" }
+                        )
+                        SelectablePillChip(
+                            label = "Kalibrasi",
+                            selected = selectedCategory == "Kalibrasi",
+                            onClick = { selectedCategory = "Kalibrasi" }
                         )
                     } else {
                         SelectablePillChip(
@@ -248,6 +215,33 @@ fun PusatNotifikasiScreen(
                 }
                 items(earlierList, key = { it.id }) { item ->
                     NotificationCard(item = item, onClick = { onNotificationAction(item) })
+                }
+            }
+
+            if (todayList.isEmpty() && earlierList.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = c.surfaceCard,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Belum ada notifikasi di kategori ini",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Notifikasi peminjaman, eskalasi, dan pengingat kalibrasi akan muncul otomatis di sini.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }

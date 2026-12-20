@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.AssetStatus
 import com.example.data.HospitalOptions
 import com.example.data.MedicalAssetEntity
+import com.example.data.RiskLevel
 import com.example.ui.components.OutlinedDropdownField
 import com.example.ui.components.SectionCard
 import com.example.ui.theme.MedAssetTheme
@@ -61,16 +63,20 @@ fun EksporLaporanAuditScreen(
     onExport: (period: String, format: String, scopes: Set<String>) -> Unit
 ) {
     val c = MedAssetTheme.colors
-    var selectedPeriod by remember { mutableStateOf(HospitalOptions.auditPeriods.first().first) }
-    var selectedFormat by remember { mutableStateOf("PDF") }
-    var scopeKalibrasi by remember { mutableStateOf(true) }
-    var scopeSpk by remember { mutableStateOf(true) }
-    var scopeInventaris by remember { mutableStateOf(false) }
+    var selectedPeriod by rememberSaveable { mutableStateOf(HospitalOptions.auditPeriods.first().first) }
+    var selectedFormat by rememberSaveable { mutableStateOf("PDF") }
+    var scopeKalibrasi by rememberSaveable { mutableStateOf(true) }
+    var scopeSpk by rememberSaveable { mutableStateOf(true) }
+    var scopeInventaris by rememberSaveable { mutableStateOf(false) }
 
     val totalAssets = assets.size
     val needCalibration = assets.count { it.statusEnum == AssetStatus.KALIBRASI }
     val compliantCount = totalAssets - needCalibration
     val compliancePct = if (totalAssets > 0) (compliantCount * 100) / totalAssets else 100
+    val criticalAssets = assets.filter { it.riskLevel == RiskLevel.KRITIS }
+    val p1ReadyPct = if (criticalAssets.isEmpty()) 100 else {
+        (criticalAssets.count { it.statusEnum == AssetStatus.LAYAK } * 100) / criticalAssets.size
+    }
 
     Column(
         modifier = Modifier
@@ -213,8 +219,8 @@ fun EksporLaporanAuditScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         PreviewStatBox(
-                            value = "94%",
-                            label = "Tiket P1 Selesai",
+                            value = "$p1ReadyPct%",
+                            label = "Aset P1 Layak",
                             valueColor = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.weight(1f)
                         )

@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,11 +54,14 @@ import coil.compose.AsyncImage
 import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
+import com.example.data.plusMonths
+import com.example.data.toIndoDateLabel
 import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.RiskEmBadge
 import com.example.ui.components.SectionCard
+import com.example.ui.components.rememberPhotoAttachmentController
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 
@@ -82,32 +83,39 @@ fun CatatPemeliharaanScreen(
         reminderEnabled: Boolean,
         photoBeforeUri: String?,
         photoAfterUri: String?
-    ) -> Unit
+    ) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
 
-    var type by remember { mutableStateOf("Korektif") }
-    var dateLabel by remember { mutableStateOf("19 Des 2026") }
-    var techName by remember { mutableStateOf(prefs.techName) }
-    var description by remember { mutableStateOf("") }
-    var actionTaken by remember { mutableStateOf("") }
-    var partsReplaced by remember { mutableStateOf("") }
-    var finalStatus by remember { mutableStateOf(AssetStatus.LAYAK) }
-    var nextDate by remember { mutableStateOf("19 Mar 2027") }
-    var frequencyMonths by remember { mutableIntStateOf(asset?.pmFrequencyMonths ?: 3) }
-    var reminderEnabled by remember { mutableStateOf(true) }
+    val todayMillis = remember { System.currentTimeMillis() }
+    val initialFreq = asset?.pmFrequencyMonths ?: 3
+    var type by rememberSaveable { mutableStateOf("Korektif") }
+    var dateLabel by rememberSaveable { mutableStateOf(todayMillis.toIndoDateLabel()) }
+    var techName by rememberSaveable { mutableStateOf(prefs.techName) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var actionTaken by rememberSaveable { mutableStateOf("") }
+    var partsReplaced by rememberSaveable { mutableStateOf("") }
+    var finalStatus by rememberSaveable { mutableStateOf(AssetStatus.LAYAK) }
+    var frequencyMonths by rememberSaveable { mutableIntStateOf(initialFreq) }
+    var nextDate by rememberSaveable { mutableStateOf(todayMillis.plusMonths(initialFreq).toIndoDateLabel()) }
+    var reminderEnabled by rememberSaveable { mutableStateOf(true) }
 
-    var beforePhotoUri by remember { mutableStateOf<String?>(null) }
-    var afterPhotoUri by remember { mutableStateOf<String?>(null) }
+    var beforePhotoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var afterPhotoUri by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val beforePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) beforePhotoUri = uri.toString() }
+    val beforePhotoController = rememberPhotoAttachmentController(
+        sheetTitle = "Foto Kondisi Sebelum",
+        onPhotoSelected = { uri -> beforePhotoUri = uri },
+        onPermissionDenied = onShowMessage
+    )
 
-    val afterPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) afterPhotoUri = uri.toString() }
+    val afterPhotoController = rememberPhotoAttachmentController(
+        sheetTitle = "Foto Kondisi Sesudah",
+        onPhotoSelected = { uri -> afterPhotoUri = uri },
+        onPermissionDenied = onShowMessage
+    )
 
     Column(
         modifier = Modifier
@@ -274,13 +282,13 @@ fun CatatPemeliharaanScreen(
                         PhotoSlotBox(
                             label = "Kondisi Sebelum",
                             uri = beforePhotoUri,
-                            onClick = { beforePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onClick = { beforePhotoController.openChooser() },
                             modifier = Modifier.weight(1f)
                         )
                         PhotoSlotBox(
                             label = "Kondisi Sesudah",
                             uri = afterPhotoUri,
-                            onClick = { afterPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onClick = { afterPhotoController.openChooser() },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -319,7 +327,10 @@ fun CatatPemeliharaanScreen(
                             StatusOptionChip(
                                 label = "$months Bulan",
                                 selected = frequencyMonths == months,
-                                onClick = { frequencyMonths = months },
+                                onClick = {
+                                    frequencyMonths = months
+                                    nextDate = todayMillis.plusMonths(months).toIndoDateLabel()
+                                },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -351,7 +362,7 @@ fun CatatPemeliharaanScreen(
                         asset,
                         type,
                         techName.ifBlank { prefs.techName },
-                        dateLabel.ifBlank { "19 Des 2026" },
+                        dateLabel.ifBlank { todayMillis.toIndoDateLabel() },
                         combined,
                         partsReplaced.trim(),
                         finalStatus,

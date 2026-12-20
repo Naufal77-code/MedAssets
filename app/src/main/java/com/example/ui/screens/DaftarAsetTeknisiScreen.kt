@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,9 +74,9 @@ fun DaftarAsetTeknisiScreen(
 ) {
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
-    var selectedSort by remember { mutableStateOf("Skor EM tertinggi") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
+    var selectedSort by rememberSaveable { mutableStateOf("Skor EM tertinggi") }
     var sortExpanded by remember { mutableStateOf(false) }
     var showEmHelpSheet by remember { mutableStateOf(false) }
 

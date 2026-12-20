@@ -16,6 +16,9 @@ interface MedAssetDao {
     @Query("SELECT COUNT(*) FROM medical_assets")
     suspend fun getAssetCount(): Int
 
+    @Query("SELECT * FROM medical_assets")
+    suspend fun getAllAssets(): List<MedicalAssetEntity>
+
     @Query("SELECT * FROM medical_assets WHERE code = :code LIMIT 1")
     fun observeAssetByCode(code: String): Flow<MedicalAssetEntity?>
 
@@ -78,6 +81,9 @@ interface MedAssetDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotification(notification: AppNotificationEntity)
+
+    @Query("SELECT COUNT(*) FROM app_notifications WHERE id = :id")
+    suspend fun countNotificationById(id: String): Int
 
     @Query("UPDATE app_notifications SET isRead = 1")
     suspend fun markAllNotificationsRead()

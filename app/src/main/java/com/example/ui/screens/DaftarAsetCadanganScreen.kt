@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,8 +67,8 @@ fun DaftarAsetCadanganScreen(
     onReturn: (String) -> Unit = {}
 ) {
     val c = MedAssetTheme.colors
-    var query by remember { mutableStateOf("") }
-    var selectedRoom by remember { mutableStateOf("semua") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedRoom by rememberSaveable { mutableStateOf("semua") }
 
     val filtered = remember(assets, borrowRequests, query, selectedRoom) {
         assets.filter { it.backupLocation.isNotBlank() || it.isBackupAvailable }.filter { asset ->

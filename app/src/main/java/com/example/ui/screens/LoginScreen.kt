@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,10 +64,10 @@ fun LoginScreen(
     onLogin: (UserRole, String) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
-    var selectedRole by remember { mutableStateOf(initialRole) }
-    var identifier by remember { mutableStateOf(initialRole.sampleId) }
+    var selectedRole by rememberSaveable { mutableStateOf(initialRole) }
+    var identifier by rememberSaveable { mutableStateOf(initialRole.sampleId) }
     var password by remember { mutableStateOf("••••••••") }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var showIdError by remember { mutableStateOf(false) }
     var showPasswordError by remember { mutableStateOf(false) }
 

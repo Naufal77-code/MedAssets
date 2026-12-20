@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Engineering
@@ -62,6 +63,7 @@ fun PanggilanAktifScreen(
     onToggleMute: () -> Unit,
     onToggleSpeaker: () -> Unit,
     onSendPhotoPrompt: () -> Unit,
+    onDialCellular: () -> Unit = {},
     onEndCall: () -> Unit
 ) {
     BackHandler(onBack = onMinimize)
@@ -251,7 +253,7 @@ fun PanggilanAktifScreen(
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     CallControlCircle(
@@ -271,6 +273,12 @@ fun PanggilanAktifScreen(
                         icon = Icons.Filled.PhotoCamera,
                         active = false,
                         onClick = onSendPhotoPrompt
+                    )
+                    CallControlCircle(
+                        label = "Seluler",
+                        icon = Icons.Filled.Call,
+                        active = false,
+                        onClick = onDialCellular
                     )
                 }
 

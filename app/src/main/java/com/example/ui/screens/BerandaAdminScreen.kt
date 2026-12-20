@@ -84,8 +84,7 @@ fun BerandaAdminScreen(
     val highCount = assets.count { it.riskLevel == RiskLevel.TINGGI }
     val normalCount = assets.count { it.riskLevel == RiskLevel.NORMAL }
     val followUpCount = assets.count { it.statusEnum != AssetStatus.LAYAK }
-    val recentAssets = assets.filter { it.code == "AST-006" || it.code == "AST-009" }
-        .ifEmpty { assets.take(2) }
+    val recentAssets = assets.sortedByDescending { it.updatedAt }.take(2)
 
     Column(
         modifier = Modifier
@@ -323,7 +322,7 @@ fun BerandaAdminScreen(
                         bgColor = c.yellowContainer,
                         fgColor = c.onYellowContainer,
                         borderColor = c.yellowSolid.copy(alpha = 0.4f),
-                        onClick = { onOpenAssets("Semua") }
+                        onClick = { onOpenAssets("Risiko Tinggi") }
                     )
                     RiskBreakdownRow(
                         label = "Risiko Normal",
@@ -332,7 +331,7 @@ fun BerandaAdminScreen(
                         bgColor = MaterialTheme.colorScheme.surfaceContainer,
                         fgColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         borderColor = MaterialTheme.colorScheme.outlineVariant,
-                        onClick = { onOpenAssets("Semua") }
+                        onClick = { onOpenAssets("Risiko Normal") }
                     )
                 }
             }

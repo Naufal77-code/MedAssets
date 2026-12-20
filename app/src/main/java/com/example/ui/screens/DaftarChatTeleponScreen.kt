@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,20 +61,25 @@ fun DaftarChatTeleponScreen(
     messages: List<ChatMessageEntity>,
     callLogs: List<CallLogEntity>,
     unitSubtitle: String,
+    isTechnicianMode: Boolean = false,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onOpenThread: (HospitalTechnician) -> Unit,
     onStartCall: (HospitalTechnician) -> Unit
 ) {
     val c = MedAssetTheme.colors
-    var activeTab by remember { mutableStateOf("chat") }
-    var searchVisible by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var activeTab by rememberSaveable { mutableStateOf("chat") }
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var showTechnicianPicker by remember { mutableStateOf(false) }
 
-    val unreadChatCount = remember(messages) {
+    val unreadChatCount = remember(messages, isTechnicianMode) {
         defaultTechnicians.count { tech ->
-            messages.any { it.technicianId == tech.id && !it.isFromNurse && !it.isRead }
+            messages.any {
+                it.technicianId == tech.id &&
+                    (if (isTechnicianMode) it.isFromNurse else !it.isFromNurse) &&
+                    !it.isRead
+            }
         }
     }
 
@@ -117,7 +123,7 @@ fun DaftarChatTeleponScreen(
         ) {
             ContextualTopBar(
                 title = "Chat & Telepon",
-                subtitle = "Perawat Ruang ${unitSubtitle.removePrefix("Unit ")}",
+                subtitle = if (isTechnicianMode) "Teknisi ATEM • Koordinasi Ruangan" else "Perawat Ruang ${unitSubtitle.removePrefix("Unit ")}",
                 onBack = onBack,
                 trailing = {
                     IconButton(onClick = {

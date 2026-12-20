@@ -40,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
 import com.example.data.RiskLevel
+import com.example.data.activeRepairQueue
 import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.components.RiskEmBadge
@@ -60,16 +62,10 @@ fun AntreanSpkScreen(
 ) {
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
-    var selectedFilter by remember { mutableStateOf("Semua") }
+    var selectedFilter by rememberSaveable { mutableStateOf("Semua") }
 
     val activeQueue = remember(assets) {
-        assets.filter { it.statusEnum == AssetStatus.RUSAK || it.statusEnum == AssetStatus.PERBAIKAN }
-            .sortedWith(
-                compareByDescending<MedicalAssetEntity> { it.statusEnum == AssetStatus.RUSAK }
-                    .thenByDescending { it.emScore }
-                    .thenByDescending { it.rScore }
-                    .thenBy { it.updatedAt }
-            )
+        assets.activeRepairQueue()
     }
 
     val p1Count = activeQueue.count { it.riskLevel == RiskLevel.KRITIS }

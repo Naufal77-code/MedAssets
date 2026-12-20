@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +51,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.AssetStatus
+import com.example.data.CalibrationAlert
 import com.example.data.MaintenanceLogEntity
 import com.example.data.MedicalAssetEntity
+import com.example.data.calibrationAlert
+import com.example.data.daysBetween
+import com.example.data.daysUntilCalibration
+import com.example.data.parseIndoDateOrNull
 import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.ContextualTopBar
@@ -308,6 +314,39 @@ fun DetailAsetTeknisiScreen(
             }
 
             // Calibration Info Card
+            val nowMillis = remember { System.currentTimeMillis() }
+            val daysRemaining = asset.daysUntilCalibration(nowMillis)
+            val calAlert = asset.calibrationAlert(nowMillis)
+            val totalCycleDays = remember(asset.lastCalibration, asset.nextCalibration) {
+                val start = asset.lastCalibration.parseIndoDateOrNull()
+                val end = asset.nextCalibration.parseIndoDateOrNull()
+                if (start != null && end != null && end > start) {
+                    daysBetween(start, end).coerceAtLeast(1L)
+                } else {
+                    365L
+                }
+            }
+            val progressFraction = daysRemaining?.let { d ->
+                (d.coerceAtLeast(0L).toFloat() / totalCycleDays.toFloat()).coerceIn(0f, 1f)
+            } ?: 0.5f
+            val progressPct = (progressFraction * 100f).toInt()
+            val (calPillText, calBg, calFg) = when {
+                calAlert == CalibrationAlert.OVERDUE || asset.statusEnum == AssetStatus.KALIBRASI ->
+                    Triple("Perlu Kalibrasi", c.redContainer, c.onRedContainer)
+                calAlert == CalibrationAlert.H7 ->
+                    Triple("Mendesak (H-${daysRemaining ?: 0})", c.yellowContainer, c.onYellowContainer)
+                calAlert == CalibrationAlert.H30 ->
+                    Triple("Mendekati (H-${daysRemaining ?: 0})", c.yellowContainer, c.onYellowContainer)
+                else ->
+                    Triple("Masih Berlaku", c.greenContainer, c.onGreenContainer)
+            }
+            val remainingLabel = when {
+                daysRemaining == null -> "Belum terjadwal"
+                daysRemaining < 0L -> "Lewat ${-daysRemaining} hari"
+                daysRemaining == 0L -> "Jatuh tempo hari ini"
+                else -> "$daysRemaining hari"
+            }
+
             SectionCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -326,11 +365,11 @@ fun DetailAsetTeknisiScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Surface(shape = CircleShape, color = c.greenContainer) {
+                        Surface(shape = CircleShape, color = calBg) {
                             Text(
-                                text = "Masih Berlaku",
+                                text = calPillText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = c.onGreenContainer,
+                                color = calFg,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -350,19 +389,23 @@ fun DetailAsetTeknisiScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Sisa Waktu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("311 hari", style = MonoSmallStyle, color = MaterialTheme.colorScheme.primary)
+                            Text(remainingLabel, style = MonoSmallStyle, color = calFg)
                         }
                         LinearProgressIndicator(
-                            progress = { 0.85f },
-                            color = c.onGreenContainer,
-                            trackColor = c.greenContainer,
+                            progress = { progressFraction },
+                            color = calFg,
+                            trackColor = calBg,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(CircleShape)
                         )
                         Text(
-                            text = "Masa berlaku 85% tersisa menuju jadwal berikutnya",
+                            text = if (daysRemaining != null && daysRemaining <= 0L) {
+                                "Jadwal kalibrasi sudah jatuh tempo — segera jadwalkan ulang"
+                            } else {
+                                "Masa berlaku $progressPct% tersisa menuju jadwal berikutnya"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

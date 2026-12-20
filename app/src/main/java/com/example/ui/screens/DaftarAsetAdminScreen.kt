@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,18 +80,20 @@ fun DaftarAsetAdminScreen(
     BackHandler(onBack = onBack)
 
     val c = MedAssetTheme.colors
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
-    var selectedSort by remember { mutableStateOf("Skor EM tertinggi") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
+    var selectedSort by rememberSaveable { mutableStateOf("Skor EM tertinggi") }
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
-    val filters = listOf("Semua", "Risiko Kritis", "Layak Pakai", "Perlu Kalibrasi")
+    val filters = listOf("Semua", "Risiko Kritis", "Risiko Tinggi", "Risiko Normal", "Layak Pakai", "Perlu Kalibrasi")
     val sortOptions = listOf("Skor EM tertinggi", "Kode Aset", "Nama A-Z")
 
     val filteredAssets = remember(assets, searchQuery, selectedFilter, selectedSort) {
         val base = assets.filter { asset ->
             val matchFilter = when (selectedFilter) {
                 "Risiko Kritis" -> asset.riskLevel == RiskLevel.KRITIS
+                "Risiko Tinggi" -> asset.riskLevel == RiskLevel.TINGGI
+                "Risiko Normal" -> asset.riskLevel == RiskLevel.NORMAL
                 "Layak Pakai" -> asset.statusEnum == AssetStatus.LAYAK
                 "Perlu Kalibrasi" -> asset.statusEnum == AssetStatus.KALIBRASI || asset.statusEnum == AssetStatus.RUSAK
                 else -> true

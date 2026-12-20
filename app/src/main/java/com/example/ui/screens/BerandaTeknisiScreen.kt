@@ -54,6 +54,7 @@ import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
 import com.example.data.RiskLevel
+import com.example.data.activeRepairQueue
 import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.MedAssetLogoMark
 import com.example.ui.components.RiskEmBadge
@@ -83,15 +84,7 @@ fun BerandaTeknisiScreen(
     val brokenCount = assets.count { it.statusEnum == AssetStatus.RUSAK }
     val repairingCount = assets.count { it.statusEnum == AssetStatus.PERBAIKAN }
 
-    val queuePreview = assets
-        .filter { it.statusEnum == AssetStatus.RUSAK || it.statusEnum == AssetStatus.PERBAIKAN }
-        .sortedWith(
-            compareByDescending<MedicalAssetEntity> { it.statusEnum == AssetStatus.RUSAK }
-                .thenByDescending { it.emScore }
-                .thenByDescending { it.rScore }
-                .thenBy { it.updatedAt }
-        )
-        .take(3)
+    val queuePreview = assets.activeRepairQueue().take(3)
 
     Column(
         modifier = Modifier
