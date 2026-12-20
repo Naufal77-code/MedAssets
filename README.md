@@ -85,6 +85,32 @@ Tonton demo lengkap penggunaan aplikasi **MedAsset-CMMS** pada tautan berikut:
 
 ---
 
+## Tampilan Aplikasi (Screenshots)
+
+### 1. Halaman Login
+![Halaman Login](docs/screenshots/loginMedAsset.jpeg)
+
+### 2. Role Perawat
+| Beranda Perawat | Alat Cadangan |
+| :---: | :---: |
+| ![Dashboard Perawat](docs/screenshots/DashboardPerawat.jpeg) | ![Alat Cadangan](docs/screenshots/AlatCadanganPerawat.jpeg) |
+
+| Chat Darurat | Pesan Chat | Panggilan Aktif |
+| :---: | :---: | :---: |
+| ![Chat Perawat](docs/screenshots/ChatPerawat.jpeg) | ![Chat Perawat Pesan](docs/screenshots/ChatPerawatPesan.jpeg) | ![Call Perawat](docs/screenshots/CallPerawat.jpeg) |
+
+### 3. Role Admin IPSRS
+| Beranda Admin | Daftar Aset | Ekspor Laporan Audit |
+| :---: | :---: | :---: |
+| ![Dashboard Admin](docs/screenshots/DashboardAdmin.jpeg) | ![Daftar Aset Admin](docs/screenshots/DaftarAsetAdmin.jpeg) | ![Ekspor Laporan](docs/screenshots/EksporLaporanAdmin.jpeg) |
+
+### 4. Role Teknisi ATEM
+| Beranda Teknisi | Daftar Aset | Catat Laporan |
+| :---: | :---: | :---: |
+| ![Dashboard Teknisi](docs/screenshots/DashboardTeknisi.jpeg) | ![Daftar Aset Teknisi](docs/screenshots/DaftarAsetTeknisi.jpeg) | ![Catat Laporan](docs/screenshots/CatetLaporanTeknisi.jpeg) |
+
+---
+
 ## Tim Pengembang
 
 | Nama Lengkap | NIM | Role / Tugas |
