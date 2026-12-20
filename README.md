@@ -81,7 +81,7 @@ $$\text{EM} = F (\text{Fungsi Klinis: } 1\text{--}10) + R (\text{Risiko Fisik: }
 ## Video Demo Aplikasi
 
 Tonton demo lengkap penggunaan aplikasi **MedAsset-CMMS** pada tautan berikut:  
-**[Tonton Video Demo via Google Drive](https://drive.google.com/file/d/1qUypFrkp6Z9tQxqb8S_W0-T516UFY1zz/view?usp=drive_link)**
+**[Link Youtube Demonya](https://youtu.be/9iTs1oy7FPY)**
 
 ---
 
