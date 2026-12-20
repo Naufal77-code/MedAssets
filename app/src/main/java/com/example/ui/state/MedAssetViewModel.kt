@@ -28,6 +28,7 @@ import com.example.data.activeRepairQueue
 import com.example.data.defaultNurseContacts
 import com.example.data.defaultTechnicians
 import com.example.data.generateContactInitials
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,6 +60,7 @@ enum class CallPhase {
     ENDED
 }
 
+// Model state UI untuk melacak status panggilan telepon aktif, keluar, dan masuk
 data class ActiveCallState(
     val technician: HospitalTechnician = defaultTechnicians.first(),
     val assetLabel: String = "Ventilator • AST-001 (ICU)",
@@ -71,41 +74,48 @@ data class ActiveCallState(
     val isActive: Boolean = false
 )
 
+// ViewModel utama yang menerima interface repository agar mudah diuji dan ditukar sumber datanya
 class MedAssetViewModel(
     private val repository: MedAssetRepository,
     private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
+    // Mengubah Flow preferensi DataStore menjadi StateFlow yang diamati UI secara lifecycle-aware
     val preferences: StateFlow<AppPreferences> = preferencesRepository.preferences.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = AppPreferences()
     )
 
+    // Mengubah Flow seluruh aset dari Room menjadi StateFlow untuk UI
     val assets: StateFlow<List<MedicalAssetEntity>> = repository.allAssets.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
 
+    // StateFlow daftar permintaan peminjaman alat medis
     val borrowRequests: StateFlow<List<BorrowRequestEntity>> = repository.borrowRequests.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
 
+    // StateFlow seluruh riwayat pesan obrolan perawat dan teknisi
     val allMessages: StateFlow<List<ChatMessageEntity>> = repository.allMessages.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
 
+    // StateFlow riwayat log panggilan telepon
     val callLogs: StateFlow<List<CallLogEntity>> = repository.callLogs.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
 
+    // StateFlow daftar notifikasi aplikasi
     val notifications: StateFlow<List<AppNotificationEntity>> = repository.notifications.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -138,32 +148,41 @@ class MedAssetViewModel(
             initialValue = defaultNurseContacts
         )
 
+    // Encapsulation: state internal mutable disembunyikan dan diekspos sebagai read-only StateFlow
     private val _activeCall = MutableStateFlow(ActiveCallState())
     val activeCall: StateFlow<ActiveCallState> = _activeCall.asStateFlow()
 
+    // SharedFlow untuk event satu kali (one-time event) seperti menampilkan pesan Toast
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
 
+    // Menyimpan referensi Job timer panggilan agar bisa dibatalkan saat panggilan berakhir atau ViewModel dibersihkan
     private var callTimerJob: Job? = null
 
     init {
+        // Memastikan database lokal sudah memiliki data awal (seeding) saat ViewModel pertama kali dibuat
         viewModelScope.launch {
             repository.ensureSeeded()
         }
     }
 
+    // Mengirim pesan Toast ke SharedFlow tanpa memblokir coroutine
     fun showToast(message: String) {
         _toastEvents.tryEmit(message)
     }
 
+    // Mengamati satu aset secara reaktif berdasarkan kodenya
     fun observeAsset(code: String): Flow<MedicalAssetEntity?> = repository.observeAssetByCode(code)
 
+    // Mengamati daftar pesan obrolan untuk teknisi tertentu
     fun observeMessagesForTechnician(technicianId: String): Flow<List<ChatMessageEntity>> =
         repository.observeMessagesForTechnician(technicianId)
 
+    // Mengamati riwayat pemeliharaan untuk satu aset
     fun observeMaintenanceLogs(assetCode: String): Flow<List<MaintenanceLogEntity>> =
         repository.observeMaintenanceLogs(assetCode)
 
+    // Menyimpan status login, role, dan staffId ke DataStore lalu menjalankan callback navigasi
     fun login(role: UserRole, staffId: String, onDone: (UserRole) -> Unit) {
         viewModelScope.launch {
             preferencesRepository.login(role, staffId.trim())
@@ -172,6 +191,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menghapus status login dari DataStore dan menampilkan nama pengguna yang keluar
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
             val currentName = when (preferences.value.role) {
@@ -185,6 +205,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Memperbarui data profil perawat di DataStore
     fun updateNurseProfile(name: String, staffId: String, dutyStatus: String) {
         viewModelScope.launch {
             preferencesRepository.updateNurseProfile(name, staffId, dutyStatus)
@@ -192,6 +213,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengubah ruangan tugas utama perawat
     fun updateNurseUnit(unit: String) {
         viewModelScope.launch {
             preferencesRepository.updateNurseUnit(unit)
@@ -199,6 +221,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengaktifkan/mematikan notifikasi alat selesai untuk perawat
     fun setNurseRepairNotif(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setNurseRepairNotif(enabled)
@@ -206,6 +229,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengaktifkan/mematikan cache daftar cadangan offline perawat
     fun setNurseOfflineCache(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setNurseOfflineCache(enabled)
@@ -213,6 +237,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Memperbarui profil Admin IPSRS
     fun updateAdminProfile(name: String, title: String) {
         viewModelScope.launch {
             preferencesRepository.updateAdminProfile(name, title)
@@ -220,6 +245,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle pengingat rekap audit bulanan Admin
     fun setAdminAuditReminder(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAdminAuditReminder(enabled)
@@ -227,6 +253,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle peringatan kalibrasi jatuh tempo Admin
     fun setAdminCalibrationAlert(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAdminCalibrationAlert(enabled)
@@ -234,6 +261,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle eskalasi risiko kritis Admin
     fun setAdminCriticalEscalation(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAdminCriticalEscalation(enabled)
@@ -241,6 +269,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle sinkronisasi offline Admin
     fun setAdminOfflineSync(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAdminOfflineSync(enabled)
@@ -248,6 +277,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle tema gelap aplikasi
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setDarkMode(enabled)
@@ -255,6 +285,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengubah preferensi bahasa aplikasi
     fun setLanguage(language: String) {
         viewModelScope.launch {
             preferencesRepository.setLanguage(language)
@@ -262,6 +293,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menyimpan aset medis baru ke database Room
     fun saveNewAsset(asset: MedicalAssetEntity) {
         viewModelScope.launch {
             repository.saveAsset(asset)
@@ -269,6 +301,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Memperbarui lokasi ruangan aset dan mengekstrak nama ruangan dasar sebelum tanda "•"
     fun updateAssetRoom(asset: MedicalAssetEntity, newRoomDetail: String) {
         viewModelScope.launch {
             val baseRoom = newRoomDetail.substringBefore("•").trim().ifEmpty { asset.room }
@@ -277,6 +310,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Memperbarui rincian lengkap aset dengan fallback nilai lama jika input kosong
     fun updateAssetDetails(
         asset: MedicalAssetEntity,
         name: String,
@@ -300,6 +334,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Membuat notifikasi pengingat eskalasi baru dari Admin ke Teknisi ATEM
     fun sendEscalationReminder(asset: MedicalAssetEntity) {
         viewModelScope.launch {
             val notif = AppNotificationEntity(
@@ -321,13 +356,15 @@ class MedAssetViewModel(
         }
     }
 
+    // Memperbarui status aset beserta catatan oleh teknisi aktif
     fun updateAssetStatus(asset: MedicalAssetEntity, newStatus: AssetStatus, note: String) {
         viewModelScope.launch {
             repository.updateAssetStatus(asset, newStatus, note, preferences.value.techName)
-            showToast("${asset.code} diperbarui menjadi ${newStatus.label}")
+            showToast("${asset.code} diperbarui menjadi${newStatus.label}")
         }
     }
 
+    // Memperbarui data lengkap profil teknisi termasuk URI foto jika ada
     fun updateTechProfile(
         name: String,
         jobTitle: String,
@@ -346,6 +383,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle pengingat kalibrasi H-30 untuk teknisi
     fun setTechCalH30(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setTechCalH30(enabled)
@@ -353,6 +391,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle pengingat kalibrasi H-7 untuk teknisi
     fun setTechCalH7(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setTechCalH7(enabled)
@@ -360,6 +399,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle notifikasi jadwal PM (Preventive Maintenance) teknisi
     fun setTechPmNotif(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setTechPmNotif(enabled)
@@ -367,6 +407,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle notifikasi chat perawat untuk teknisi
     fun setTechNurseChatNotif(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setTechNurseChatNotif(enabled)
@@ -374,6 +415,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Toggle peringatan prioritas P1 teknisi
     fun setTechP1Notif(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setTechP1Notif(enabled)
@@ -381,6 +423,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menyimpan laporan kerusakan via telepon ke antrean SPK
     fun submitPhoneReport(
         asset: MedicalAssetEntity,
         reporterRoom: String,
@@ -401,6 +444,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mencatat aktivitas pemeliharaan baru beserta foto sebelum/sesudah
     fun recordMaintenance(
         asset: MedicalAssetEntity,
         type: String,
@@ -430,10 +474,11 @@ class MedAssetViewModel(
                 photoBeforeUri = photoBeforeUri,
                 photoAfterUri = photoAfterUri
             )
-            showToast("Pemeliharaan $type ${asset.code} disimpan")
+            showToast("Pemeliharaan $type${asset.code} disimpan")
         }
     }
 
+    // Mengajukan peminjaman unit alat cadangan dan memperbarui stok
     fun submitBorrowRequest(
         asset: MedicalAssetEntity,
         borrowerName: String,
@@ -449,10 +494,11 @@ class MedAssetViewModel(
                 duration = duration,
                 reason = reason
             )
-            showToast("Peminjaman ${asset.name} untuk $destinationRoom berhasil! Stok diperbarui.")
+            showToast("Peminjaman ${asset.name} untuk$destinationRoom berhasil! Stok diperbarui.")
         }
     }
 
+    // Mengembalikan unit alat pinjaman sehingga stok kembali Siap Pakai
     fun returnBorrowedAsset(assetCode: String) {
         viewModelScope.launch {
             repository.returnAssetUnit(assetCode)
@@ -460,6 +506,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengirim pesan obrolan baru jika teks tidak kosong atau ada lampiran foto
     fun sendChatMessage(
         technicianId: String,
         text: String,
@@ -467,7 +514,8 @@ class MedAssetViewModel(
         assetTag: String? = null
     ) {
         if (text.isBlank() && photoUri == null) return
-        val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        // Menggunakan Locale.US agar format jam (HH:mm) konsisten di semua perangkat
+        val now = SimpleDateFormat("HH:mm", Locale.US).format(Date())
         val isFromNurse = preferences.value.role != UserRole.TEKNISI_ATEM
         val sender = if (isFromNurse) preferences.value.nurseName else preferences.value.techName
         val resolvedTag = assetTag
@@ -491,12 +539,14 @@ class MedAssetViewModel(
         }
     }
 
+    // Menandai seluruh pesan dalam satu thread teknisi sebagai sudah dibaca
     fun markThreadRead(technicianId: String) {
         viewModelScope.launch {
             repository.markTechnicianMessagesRead(technicianId)
         }
     }
 
+    // Menghapus satu pesan obrolan berdasarkan ID
     fun deleteMessage(messageId: Int) {
         viewModelScope.launch {
             repository.deleteMessage(messageId)
@@ -504,6 +554,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Mengedit isi teks pesan obrolan yang sudah terkirim
     fun editMessage(messageId: Int, newText: String) {
         viewModelScope.launch {
             repository.editMessage(messageId, newText)
@@ -511,6 +562,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menghapus seluruh riwayat obrolan dengan teknisi tertentu
     fun clearChatHistory(technicianId: String) {
         viewModelScope.launch {
             repository.deleteMessagesForTechnician(technicianId)
@@ -518,6 +570,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menghapus satu entri log panggilan telepon
     fun deleteCallLog(callLogId: Int) {
         viewModelScope.launch {
             repository.deleteCallLog(callLogId)
@@ -597,6 +650,7 @@ class MedAssetViewModel(
         return if (trimmed.startsWith("Ext", ignoreCase = true)) trimmed else "Ext. $trimmed"
     }
 
+    // Memulai panggilan keluar baru dalam fase berdering sebelum terhubung aktif
     fun startCall(
         technician: HospitalTechnician,
         assetLabel: String = "Ventilator • AST-001 (ICU)",
@@ -617,9 +671,10 @@ class MedAssetViewModel(
         )
     }
 
+    // Membuat objek target panggilan untuk ruangan lalu memanggil startCall
     fun startRoomCall(roomName: String, phoneExt: String = "Ext. 208", assetLabel: String = "Stok Alat Cadangan") {
         val roomTech = HospitalTechnician(
-            id = "room_${roomName.lowercase().replace(" ", "_")}",
+            id = "room_${roomName.lowercase(Locale.US).replace(" ", "_")}",
             name = if (roomName.startsWith("Gudang") || roomName.startsWith("Poli") || roomName.startsWith("IGD") || roomName.startsWith("Rawat")) roomName else "Ruangan $roomName",
             initials = "RS",
             roleLabel = "Petugas $roomName",
@@ -631,6 +686,7 @@ class MedAssetViewModel(
         startCall(roomTech, assetLabel, callerNote = "Menghubungi petugas penyimpanan cadangan")
     }
 
+    // Mengonversi kontak perawat menjadi target panggilan lalu memanggil startCall
     fun startNurseCall(
         nurse: HospitalNurseContact,
         assetLabel: String = "Koordinasi Alat Ruangan",
@@ -791,25 +847,28 @@ class MedAssetViewModel(
         return match?.value ?: "AST-001"
     }
 
+    // Mengaktifkan/mematikan mikrofon saat panggilan berlangsung
     fun toggleMute() {
         val next = !_activeCall.value.isMuted
         _activeCall.value = _activeCall.value.copy(isMuted = next)
         showToast(if (next) "Mikrofon dibisukan" else "Mikrofon aktif")
     }
 
+    // Mengaktifkan/mematikan speaker saat panggilan berlangsung
     fun toggleSpeaker() {
         val next = !_activeCall.value.isSpeaker
         _activeCall.value = _activeCall.value.copy(isSpeaker = next)
         showToast(if (next) "Speaker aktif" else "Speaker dimatikan")
     }
 
+    // Menghentikan timer, memformat durasi, dan menyimpan log panggilan ke database
     fun endCall() {
         val state = _activeCall.value
         callTimerJob?.cancel()
         val mins = state.durationSeconds / 60
         val secs = state.durationSeconds % 60
         val formattedDur = String.format(Locale.US, "%02d:%02d", mins, secs)
-        val nowTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val nowTime = SimpleDateFormat("HH:mm", Locale.US).format(Date())
         viewModelScope.launch {
             repository.addCallLog(
                 CallLogEntity(
@@ -828,6 +887,7 @@ class MedAssetViewModel(
         }
     }
 
+    // Menandai semua notifikasi sebagai sudah dibaca
     fun markAllNotificationsRead() {
         viewModelScope.launch {
             repository.markAllNotificationsRead()
@@ -835,37 +895,50 @@ class MedAssetViewModel(
         }
     }
 
+    // Menandai satu notifikasi sebagai sudah dibaca
     fun markNotificationRead(id: String) {
         viewModelScope.launch {
             repository.markNotificationRead(id)
         }
     }
 
+    // Mengekspor laporan audit (PDF/CSV) di background thread (Dispatchers.IO)
     fun exportReport(
         context: Context,
         period: String,
         format: String,
         scopes: Set<String> = setOf("kalibrasi", "spk"),
-        singleAsset: MedicalAssetEntity? = null
+        singleAsset: MedicalAssetEntity? = null,
+        // Callback opsional agar UI layer bisa mengambil alih proses share(context, file)
+        onFileReady: ((File) -> Unit)? = null
     ) {
         viewModelScope.launch {
             try {
                 val targetList = if (singleAsset != null) listOf(singleAsset) else assets.value
                 val exporter: BaseReportExporter = AuditReportExporter.forFormat(format)
                 val title = singleAsset?.let {
-                    "Berkas Audit Aset ${it.code} — ${it.name}"
+                    "Berkas Audit Aset ${it.code} —${it.name}"
                 } ?: "Laporan Audit Kepatuhan Kalibrasi KARS/JCI"
+                // Menggunakan applicationContext untuk operasi IO agar tidak menahan Activity Context
                 val file = withContext(Dispatchers.IO) {
-                    exporter.export(context, period, targetList, title, scopes)
+                    exporter.export(context.applicationContext, period, targetList, title, scopes)
                 }
                 showToast("Laporan $format ($period) siap dibagikan")
-                exporter.share(context, file)
+                if (onFileReady != null) {
+                    onFileReady(file)
+                } else {
+                    exporter.share(context, file)
+                }
+            } catch (e: CancellationException) {
+                // Wajib melempar ulang CancellationException agar pembatalan coroutine tidak tertelan
+                throw e
             } catch (e: Exception) {
                 showToast("Gagal membuat laporan: ${e.localizedMessage ?: "Kesalahan tidak diketahui"}")
             }
         }
     }
 
+    // Membuka aplikasi telepon bawaan perangkat dengan nomor yang sudah dibersihkan
     fun dialPhoneNumber(context: Context, rawNumber: String) {
         val clean = rawNumber.filter { it.isDigit() || it == '+' }
         if (clean.isNotEmpty()) {
@@ -874,18 +947,22 @@ class MedAssetViewModel(
         }
     }
 
+    // Membatalkan Job timer saat ViewModel dihancurkan untuk mencegah memory leak
     override fun onCleared() {
         callTimerJob?.cancel()
         super.onCleared()
     }
 
     companion object {
+        // Factory untuk menginisialisasi ViewModel dengan dependensi Repository & DataStore
         fun factory(context: Context): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val db = MedAssetDatabase.getInstance(context)
-                    val prefs = PreferencesRepository(context)
+                    // Memakai applicationContext untuk mencegah kebocoran referensi Activity
+                    val appContext = context.applicationContext
+                    val db = MedAssetDatabase.getInstance(appContext)
+                    val prefs = PreferencesRepository(appContext)
                     val repo: MedAssetRepository = LocalMedAssetRepository(db.medAssetDao())
                     return MedAssetViewModel(repo, prefs) as T
                 }
