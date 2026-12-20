@@ -52,6 +52,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.UserRole
 import com.example.data.activeRepairQueue
+import com.example.data.defaultNurseContacts
 import com.example.data.defaultTechnicians
 import com.example.ui.components.BottomNavTab
 import com.example.ui.components.FloatingToastBanner
@@ -65,6 +66,7 @@ import com.example.ui.screens.DetailAsetScreen
 import com.example.ui.screens.EksporLaporanAuditScreen
 import com.example.ui.screens.DaftarAsetCadanganScreen
 import com.example.ui.screens.AjukanPeminjamanAsetScreen
+import com.example.ui.screens.DaftarChatPerawatTeknisiScreen
 import com.example.ui.screens.DaftarChatTeleponScreen
 import com.example.ui.screens.ObrolanChatScreen
 import com.example.ui.screens.LoginScreen
@@ -95,6 +97,7 @@ object Routes {
     const val NURSE_CHAT_LIST = "nurse_chat_list"
     const val CHAT_THREAD = "chat_thread/{techId}"
     const val ACTIVE_CALL = "active_call"
+    const val NURSE_NOTIFICATIONS = "nurse_notifications"
     const val NURSE_SETTINGS = "nurse_settings"
 
     // Admin IPSRS
@@ -103,7 +106,7 @@ object Routes {
     const val ASSET_DETAIL = "asset_detail/{assetCode}"
     const val ADD_ASSET = "add_asset"
     const val ADMIN_EXPORT = "admin_export"
-    const val NOTIFICATIONS = "notifications"
+    const val ADMIN_NOTIFICATIONS = "admin_notifications"
     const val ADMIN_SETTINGS = "admin_settings"
 
     // Technician
@@ -117,9 +120,14 @@ object Routes {
     const val TECH_PM_SCHEDULE = "tech_pm_schedule"
     const val TECH_RECORD_MAINT = "tech_record_maintenance/{assetCode}"
     const val TECH_HISTORY = "tech_history/{assetCode}"
+    const val TECH_CHAT_LIST = "tech_chat_list"
+    const val TECH_CHAT_THREAD = "tech_chat_thread/{nurseId}"
+    const val TECH_ACTIVE_CALL = "tech_active_call"
+    const val TECH_NOTIFICATIONS = "tech_notifications"
 
     fun borrowRoute(assetCode: String) = "borrow/$assetCode"
     fun chatThreadRoute(techId: String) = "chat_thread/$techId"
+    fun techChatThreadRoute(nurseId: String) = "tech_chat_thread/$nurseId"
     fun adminAssetsRoute(filter: String? = null) =
         if (filter.isNullOrBlank()) "admin_assets?filter=Semua" else "admin_assets?filter=$filter"
     fun assetDetailRoute(assetCode: String) = "asset_detail/$assetCode"
@@ -200,19 +208,19 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showNurseBottomBar = currentRoute in setOf(
+    val showNurseBottomBar = prefs.role == UserRole.PERAWAT && currentRoute in setOf(
         Routes.NURSE_HOME,
         Routes.NURSE_BACKUP,
         Routes.NURSE_CHAT_LIST,
         Routes.NURSE_SETTINGS
     )
-    val showAdminBottomBar = currentRoute in setOf(
+    val showAdminBottomBar = prefs.role == UserRole.ADMIN_IPSRS && currentRoute in setOf(
         Routes.ADMIN_HOME,
         Routes.ADMIN_ASSETS,
         Routes.ADMIN_EXPORT,
         Routes.ADMIN_SETTINGS
     )
-    val showTechBottomBar = currentRoute in setOf(
+    val showTechBottomBar = prefs.role == UserRole.TEKNISI_ATEM && currentRoute in setOf(
         Routes.TECH_HOME,
         Routes.TECH_ASSETS,
         Routes.TECH_PHONE_REPORT,
@@ -228,7 +236,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
         }
     }
 
-    val isFullScreenEdgeRoute = currentRoute == Routes.LOGIN || currentRoute == Routes.ACTIVE_CALL
+    val isFullScreenEdgeRoute = currentRoute == Routes.LOGIN ||
+        currentRoute == Routes.ACTIVE_CALL ||
+        currentRoute == Routes.TECH_ACTIVE_CALL
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -348,7 +358,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.borrowRoute(code))
                         },
                         onOpenNotifications = {
-                            navController.navigate(Routes.NOTIFICATIONS)
+                            navController.navigate(Routes.NURSE_NOTIFICATIONS)
                         },
                         onOpenSettings = {
                             navController.navigate(Routes.NURSE_SETTINGS) {
@@ -418,7 +428,6 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
-                        isTechnicianMode = prefs.role == UserRole.TEKNISI_ATEM,
                         showBackButton = true,
                         onBack = {
                             if (!navController.popBackStack()) {
@@ -460,7 +469,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     ObrolanChatScreen(
                         technician = technician,
                         messages = threadMessages,
-                        isTechnicianMode = prefs.role == UserRole.TEKNISI_ATEM,
+                        isTechnicianMode = false,
                         nurseName = prefs.nurseName,
                         nurseUnit = prefs.nurseUnit,
                         linkedAsset = linkedAsset,
@@ -484,6 +493,25 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onDeleteMessage = viewModel::deleteMessage,
                         onEditMessage = viewModel::editMessage,
                         onShowMessage = viewModel::showToast
+                    )
+                }
+
+                composable(Routes.NURSE_NOTIFICATIONS) {
+                    PusatNotifikasiScreen(
+                        notifications = notifications,
+                        roleSubtitle = "Perawat ${prefs.nurseUnit}",
+                        onBack = { navController.popBackStack() },
+                        onMarkAllRead = viewModel::markAllNotificationsRead,
+                        onNotificationAction = { item ->
+                            viewModel.markNotificationRead(item.id)
+                            when {
+                                item.category == "inventaris" && !item.targetAssetCode.isNullOrBlank() ->
+                                    navController.navigate(Routes.borrowRoute(item.targetAssetCode))
+                                item.category == "eskalasi" ->
+                                    navController.navigate(Routes.chatThreadRoute(defaultTechnicians.first().id))
+                                else -> viewModel.showToast("${item.title} sudah ditandai dibaca")
+                            }
+                        }
                     )
                 }
 
@@ -553,7 +581,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onOpenAssetDetail = { code ->
                             navController.navigate(Routes.assetDetailRoute(code))
                         },
-                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenNotifications = { navController.navigate(Routes.ADMIN_NOTIFICATIONS) },
                         onOpenSettings = {
                             navController.navigate(Routes.ADMIN_SETTINGS) {
                                 popUpTo(Routes.ADMIN_HOME) { saveState = true }
@@ -593,7 +621,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 popUpTo(Routes.ADMIN_HOME) { inclusive = true }
                             }
                         },
-                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenNotifications = { navController.navigate(Routes.ADMIN_NOTIFICATIONS) },
                         onOpenDetail = { code ->
                             navController.navigate(Routes.assetDetailRoute(code))
                         },
@@ -653,17 +681,15 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     )
                 }
 
-                composable(Routes.NOTIFICATIONS) {
+                composable(Routes.ADMIN_NOTIFICATIONS) {
                     PusatNotifikasiScreen(
                         notifications = notifications,
-                        roleSubtitle = prefs.role.displayName,
+                        roleSubtitle = "Admin IPSRS",
                         onBack = { navController.popBackStack() },
                         onMarkAllRead = viewModel::markAllNotificationsRead,
                         onNotificationAction = { item ->
                             viewModel.markNotificationRead(item.id)
                             when {
-                                prefs.role == UserRole.TEKNISI_ATEM && !item.targetAssetCode.isNullOrBlank() ->
-                                    navController.navigate(Routes.techAssetDetailRoute(item.targetAssetCode))
                                 item.category == "audit" -> navController.navigate(Routes.ADMIN_EXPORT)
                                 !item.targetAssetCode.isNullOrBlank() ->
                                     navController.navigate(Routes.assetDetailRoute(item.targetAssetCode))
@@ -710,7 +736,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 restoreState = true
                             }
                         },
-                        onOpenChatList = { navController.navigate(Routes.NURSE_CHAT_LIST) },
+                        onOpenChatList = { navController.navigate(Routes.TECH_CHAT_LIST) },
                         onOpenSpkQueue = { navController.navigate(Routes.TECH_SPK_QUEUE) },
                         onOpenAssetsWithFilter = { filter ->
                             navController.navigate(Routes.techAssetsRoute(filter))
@@ -719,7 +745,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.techAssetDetailRoute(code))
                         },
                         onOpenPmSchedule = { navController.navigate(Routes.TECH_PM_SCHEDULE) },
-                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenNotifications = { navController.navigate(Routes.TECH_NOTIFICATIONS) },
                         onOpenSettings = {
                             navController.navigate(Routes.TECH_SETTINGS) {
                                 popUpTo(Routes.TECH_HOME) { saveState = true }
@@ -745,7 +771,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         unreadNotifications = unreadNotifications,
                         initialFilter = filter,
                         onBack = { navController.popBackStack() },
-                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenNotifications = { navController.navigate(Routes.TECH_NOTIFICATIONS) },
                         onOpenAssetDetail = { code ->
                             navController.navigate(Routes.techAssetDetailRoute(code))
                         }
@@ -908,6 +934,128 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onSave = { name, job, unit, hospital, nip, phone, email, photoUri ->
                             viewModel.updateTechProfile(name, job, unit, hospital, nip, phone, email, photoUri)
                             navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_CHAT_LIST) {
+                    DaftarChatPerawatTeknisiScreen(
+                        messages = messages,
+                        callLogs = callLogs,
+                        technicianName = prefs.techName,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(Routes.TECH_HOME) {
+                                    popUpTo(Routes.TECH_HOME) { inclusive = true }
+                                }
+                            }
+                        },
+                        onOpenNurseThread = { nurse ->
+                            navController.navigate(Routes.techChatThreadRoute(nurse.id))
+                        },
+                        onCallNurse = { nurse ->
+                            viewModel.startNurseCall(nurse)
+                            navController.navigate(Routes.TECH_ACTIVE_CALL)
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.TECH_CHAT_THREAD,
+                    arguments = listOf(navArgument("nurseId") { type = NavType.StringType })
+                ) { entry ->
+                    val nurseId = entry.arguments?.getString("nurseId") ?: defaultNurseContacts.first().id
+                    val nurse = defaultNurseContacts.firstOrNull { it.id == nurseId } ?: defaultNurseContacts.first()
+                    val technician = defaultTechnicians.firstOrNull { it.id == nurse.threadKey } ?: defaultTechnicians.first()
+                    val threadMessages by viewModel.observeMessagesForTechnician(nurse.threadKey)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+                    LaunchedEffect(nurse.threadKey) {
+                        viewModel.markThreadRead(nurse.threadKey)
+                    }
+
+                    val linkedAsset = remember(threadMessages, assets) {
+                        val lastTag = threadMessages.lastOrNull { it.assetTag.isNotBlank() }?.assetTag
+                        assets.firstOrNull { it.code == lastTag }
+                            ?: assets.activeRepairQueue().firstOrNull()
+                            ?: assets.firstOrNull()
+                    }
+
+                    ObrolanChatScreen(
+                        technician = technician,
+                        messages = threadMessages,
+                        isTechnicianMode = true,
+                        nurseName = nurse.name,
+                        nurseUnit = nurse.unit,
+                        linkedAsset = linkedAsset,
+                        onBack = { navController.popBackStack() },
+                        onCall = {
+                            viewModel.startNurseCall(
+                                nurse = nurse,
+                                assetLabel = linkedAsset?.let { "${it.name} • ${it.code} (${it.room})" }
+                                    ?: "Koordinasi ${nurse.unit}"
+                            )
+                            navController.navigate(Routes.TECH_ACTIVE_CALL)
+                        },
+                        onSendMessage = { text, photoUri ->
+                            viewModel.sendChatMessage(
+                                technicianId = nurse.threadKey,
+                                text = text,
+                                photoUri = photoUri,
+                                assetTag = linkedAsset?.code
+                            )
+                        },
+                        onDeleteMessage = viewModel::deleteMessage,
+                        onEditMessage = viewModel::editMessage,
+                        onShowMessage = viewModel::showToast
+                    )
+                }
+
+                composable(Routes.TECH_ACTIVE_CALL) {
+                    val matchedNurse = remember(activeCall.technician.id) {
+                        defaultNurseContacts.firstOrNull { it.threadKey == activeCall.technician.id }
+                            ?: defaultNurseContacts.first()
+                    }
+                    PanggilanAktifScreen(
+                        callState = activeCall,
+                        onMinimize = { navController.popBackStack() },
+                        onOpenChat = {
+                            navController.navigate(Routes.techChatThreadRoute(matchedNurse.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMute = viewModel::toggleMute,
+                        onToggleSpeaker = viewModel::toggleSpeaker,
+                        onSendPhotoPrompt = {
+                            viewModel.showToast("Membuka chat perawat untuk melampirkan foto")
+                            navController.navigate(Routes.techChatThreadRoute(matchedNurse.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onDialCellular = {
+                            viewModel.dialPhoneNumber(context, activeCall.technician.phone)
+                        },
+                        onEndCall = {
+                            viewModel.endCall()
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_NOTIFICATIONS) {
+                    PusatNotifikasiScreen(
+                        notifications = notifications,
+                        roleSubtitle = "Teknisi ATEM",
+                        onBack = { navController.popBackStack() },
+                        onMarkAllRead = viewModel::markAllNotificationsRead,
+                        onNotificationAction = { item ->
+                            viewModel.markNotificationRead(item.id)
+                            when {
+                                !item.targetAssetCode.isNullOrBlank() ->
+                                    navController.navigate(Routes.techAssetDetailRoute(item.targetAssetCode))
+                                item.category == "kalibrasi" ->
+                                    navController.navigate(Routes.TECH_PM_SCHEDULE)
+                            }
                         }
                     )
                 }

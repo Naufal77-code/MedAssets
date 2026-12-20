@@ -14,6 +14,7 @@ import com.example.data.BaseReportExporter
 import com.example.data.BorrowRequestEntity
 import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
+import com.example.data.HospitalNurseContact
 import com.example.data.HospitalTechnician
 import com.example.data.LocalMedAssetRepository
 import com.example.data.MaintenanceLogEntity
@@ -497,6 +498,20 @@ class MedAssetViewModel(
             isOnline = true
         )
         startCall(roomTech, assetLabel)
+    }
+
+    fun startNurseCall(nurse: HospitalNurseContact, assetLabel: String = "Koordinasi Alat Ruangan") {
+        val nurseTarget = HospitalTechnician(
+            id = nurse.threadKey,
+            name = nurse.name,
+            initials = nurse.initials,
+            roleLabel = "Perawat ${nurse.unit}",
+            extension = nurse.extension,
+            phone = nurse.phone,
+            shift = nurse.shift,
+            isOnline = nurse.isOnline
+        )
+        startCall(nurseTarget, assetLabel)
     }
 
     fun toggleMute() {

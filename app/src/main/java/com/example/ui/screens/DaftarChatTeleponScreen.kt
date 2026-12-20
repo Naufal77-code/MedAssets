@@ -61,7 +61,6 @@ fun DaftarChatTeleponScreen(
     messages: List<ChatMessageEntity>,
     callLogs: List<CallLogEntity>,
     unitSubtitle: String,
-    isTechnicianMode: Boolean = false,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onOpenThread: (HospitalTechnician) -> Unit,
@@ -73,13 +72,9 @@ fun DaftarChatTeleponScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showTechnicianPicker by remember { mutableStateOf(false) }
 
-    val unreadChatCount = remember(messages, isTechnicianMode) {
+    val unreadChatCount = remember(messages) {
         defaultTechnicians.count { tech ->
-            messages.any {
-                it.technicianId == tech.id &&
-                    (if (isTechnicianMode) it.isFromNurse else !it.isFromNurse) &&
-                    !it.isRead
-            }
+            messages.any { it.technicianId == tech.id && !it.isFromNurse && !it.isRead }
         }
     }
 
@@ -123,7 +118,7 @@ fun DaftarChatTeleponScreen(
         ) {
             ContextualTopBar(
                 title = "Chat & Telepon",
-                subtitle = if (isTechnicianMode) "Teknisi ATEM • Koordinasi Ruangan" else "Perawat Ruang ${unitSubtitle.removePrefix("Unit ")}",
+                subtitle = "Perawat Ruang ${unitSubtitle.removePrefix("Unit ")}",
                 onBack = onBack,
                 trailing = {
                     IconButton(onClick = {

@@ -177,6 +177,58 @@ val defaultTechnicians = listOf(
     )
 )
 
+/**
+ * Kontak Perawat / Ruangan yang ditampilkan pada layar Chat & Telepon khusus Teknisi ATEM.
+ * [threadKey] dipetakan ke ID thread Room yang sama dengan sisi Perawat agar percakapan 2 arah tetap sinkron.
+ */
+data class HospitalNurseContact(
+    val id: String,
+    val name: String,
+    val initials: String,
+    val unit: String,
+    val extension: String,
+    val phone: String,
+    val shift: String,
+    val threadKey: String,
+    val isOnline: Boolean
+)
+
+val defaultNurseContacts = listOf(
+    HospitalNurseContact(
+        id = "nurse_rina",
+        name = "Ns. Rina Kartika",
+        initials = "RK",
+        unit = "Unit ICU",
+        extension = "Ext. 101",
+        phone = "0812-3456-7801",
+        shift = "Shift Pagi",
+        threadKey = "tech_budi",
+        isOnline = true
+    ),
+    HospitalNurseContact(
+        id = "nurse_dewi",
+        name = "Ns. Dewi Lestari",
+        initials = "DL",
+        unit = "Unit IGD",
+        extension = "Ext. 102",
+        phone = "0812-3456-7802",
+        shift = "Shift Pagi",
+        threadKey = "tech_arif",
+        isOnline = true
+    ),
+    HospitalNurseContact(
+        id = "nurse_hendra",
+        name = "Ns. Hendra Wijaya",
+        initials = "HW",
+        unit = "Rawat Inap Lt. 2",
+        extension = "Ext. 108",
+        phone = "0812-3456-7803",
+        shift = "Shift Siang",
+        threadKey = "tech_ahmad",
+        isOnline = false
+    )
+)
+
 data class AppPreferences(
     val isLoggedIn: Boolean = false,
     val role: UserRole = UserRole.PERAWAT,
