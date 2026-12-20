@@ -58,6 +58,8 @@ import com.example.ui.components.BottomNavTab
 import com.example.ui.components.FloatingToastBanner
 import com.example.ui.components.MedAssetBottomBar
 import com.example.ui.screens.PanggilanAktifScreen
+import com.example.ui.screens.PanggilanKeluarScreen
+import com.example.ui.screens.PanggilanMasukScreen
 import com.example.ui.screens.TambahAsetScreen
 import com.example.ui.screens.DaftarAsetAdminScreen
 import com.example.ui.screens.BerandaAdminScreen
@@ -69,6 +71,7 @@ import com.example.ui.screens.AjukanPeminjamanAsetScreen
 import com.example.ui.screens.DaftarChatPerawatTeknisiScreen
 import com.example.ui.screens.DaftarChatTeleponScreen
 import com.example.ui.screens.ObrolanChatScreen
+import com.example.ui.screens.TambahKontakScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.RiwayatPemeliharaanScreen
 import com.example.ui.screens.PusatNotifikasiScreen
@@ -95,7 +98,10 @@ object Routes {
     const val NURSE_BACKUP = "nurse_backup"
     const val BORROW = "borrow/{assetCode}"
     const val NURSE_CHAT_LIST = "nurse_chat_list"
+    const val NURSE_ADD_CONTACT = "nurse_add_contact"
     const val CHAT_THREAD = "chat_thread/{techId}"
+    const val OUTGOING_CALL = "outgoing_call"
+    const val INCOMING_CALL = "incoming_call"
     const val ACTIVE_CALL = "active_call"
     const val NURSE_NOTIFICATIONS = "nurse_notifications"
     const val NURSE_SETTINGS = "nurse_settings"
@@ -121,7 +127,10 @@ object Routes {
     const val TECH_RECORD_MAINT = "tech_record_maintenance/{assetCode}"
     const val TECH_HISTORY = "tech_history/{assetCode}"
     const val TECH_CHAT_LIST = "tech_chat_list"
+    const val TECH_ADD_CONTACT = "tech_add_contact"
     const val TECH_CHAT_THREAD = "tech_chat_thread/{nurseId}"
+    const val TECH_OUTGOING_CALL = "tech_outgoing_call"
+    const val TECH_INCOMING_CALL = "tech_incoming_call"
     const val TECH_ACTIVE_CALL = "tech_active_call"
     const val TECH_NOTIFICATIONS = "tech_notifications"
 
@@ -172,6 +181,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     val borrowRequests by viewModel.borrowRequests.collectAsStateWithLifecycle()
     val activeCall by viewModel.activeCall.collectAsStateWithLifecycle()
+    val technicians by viewModel.technicians.collectAsStateWithLifecycle()
+    val nurseContacts by viewModel.nurseContacts.collectAsStateWithLifecycle()
 
     val unreadNotifications = remember(notifications) { notifications.count { !it.isRead } }
     val nurseUnreadNotifications = remember(notifications) {
@@ -242,7 +253,11 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     }
 
     val isFullScreenEdgeRoute = currentRoute == Routes.LOGIN ||
+        currentRoute == Routes.OUTGOING_CALL ||
+        currentRoute == Routes.INCOMING_CALL ||
         currentRoute == Routes.ACTIVE_CALL ||
+        currentRoute == Routes.TECH_OUTGOING_CALL ||
+        currentRoute == Routes.TECH_INCOMING_CALL ||
         currentRoute == Routes.TECH_ACTIVE_CALL
 
     fun navigateBottomTab(homeRoute: String, targetRoute: String) {
@@ -355,8 +370,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         borrowRequests = borrowRequests,
                         unreadNotifications = nurseUnreadNotifications,
                         onCallAtem = {
-                            viewModel.startCall(defaultTechnicians.first())
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            viewModel.startCall(technicians.firstOrNull() ?: defaultTechnicians.first())
+                            navController.navigate(Routes.OUTGOING_CALL)
                         },
                         onChatAtem = {
                             navController.navigate(Routes.chatThreadRoute(defaultTechnicians.first().id))
@@ -391,13 +406,13 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             }
                         },
                         onCallAtem = {
-                            viewModel.startCall(defaultTechnicians.first())
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            viewModel.startCall(technicians.firstOrNull() ?: defaultTechnicians.first())
+                            navController.navigate(Routes.OUTGOING_CALL)
                         },
                         onCallRoom = { room ->
                             viewModel.startRoomCall(room, assetLabel = "Alat Cadangan $room")
                             viewModel.dialPhoneNumber(context, "0215550204")
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            navController.navigate(Routes.OUTGOING_CALL)
                         },
                         onBorrow = { code ->
                             navController.navigate(Routes.borrowRoute(code))
@@ -428,7 +443,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             onCallWarehouse = { location ->
                                 viewModel.startRoomCall(location, assetLabel = "Gudang Alat ${asset.name}")
                                 viewModel.dialPhoneNumber(context, "0215550204")
-                                navController.navigate(Routes.ACTIVE_CALL)
+                                navController.navigate(Routes.OUTGOING_CALL)
                             },
                             onReturnAsset = viewModel::returnBorrowedAsset
                         )
@@ -440,6 +455,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
+                        technicians = technicians,
                         showBackButton = true,
                         onBack = {
                             navigateBottomTab(Routes.NURSE_HOME, Routes.NURSE_HOME)
@@ -449,10 +465,34 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         },
                         onStartCall = { tech ->
                             viewModel.startCall(tech)
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            navController.navigate(Routes.OUTGOING_CALL)
+                        },
+                        onSimulateIncomingCall = { tech ->
+                            val priorityAsset = assets.activeRepairQueue().firstOrNull()
+                            viewModel.startIncomingCallFromTechnician(
+                                technician = tech,
+                                assetLabel = priorityAsset?.let { "${it.name} • ${it.code} (${it.room})" }
+                                    ?: "Ventilator • AST-001 (ICU)"
+                            )
+                            navController.navigate(Routes.INCOMING_CALL)
+                        },
+                        onAddContact = {
+                            navController.navigate(Routes.NURSE_ADD_CONTACT)
                         },
                         onClearChat = viewModel::clearChatHistory,
                         onDeleteCallLog = viewModel::deleteCallLog
+                    )
+                }
+
+                composable(Routes.NURSE_ADD_CONTACT) {
+                    TambahKontakScreen(
+                        isTechnicianTarget = true,
+                        actorSubtitle = "Tambah Teknisi ATEM • Perawat ${prefs.nurseUnit}",
+                        onBack = { navController.popBackStack() },
+                        onSave = { name, roleLabel, ext, phone, shift, isOnline ->
+                            viewModel.addTechnicianContact(name, roleLabel, ext, phone, shift, isOnline)
+                            navController.popBackStack()
+                        }
                     )
                 }
 
@@ -460,8 +500,10 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     route = Routes.CHAT_THREAD,
                     arguments = listOf(navArgument("techId") { type = NavType.StringType })
                 ) { entry ->
-                    val techId = entry.arguments?.getString("techId") ?: defaultTechnicians.first().id
-                    val technician = defaultTechnicians.firstOrNull { it.id == techId } ?: defaultTechnicians.first()
+                    val techId = entry.arguments?.getString("techId") ?: technicians.firstOrNull()?.id ?: defaultTechnicians.first().id
+                    val technician = technicians.firstOrNull { it.id == techId }
+                        ?: technicians.firstOrNull()
+                        ?: defaultTechnicians.first()
                     val threadMessages by viewModel.observeMessagesForTechnician(technician.id)
                         .collectAsStateWithLifecycle(initialValue = emptyList())
 
@@ -490,7 +532,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 assetLabel = linkedAsset?.let { "${it.name} • ${it.code} (${it.room})" }
                                     ?: "Ventilator • AST-001 (ICU)"
                             )
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            navController.navigate(Routes.OUTGOING_CALL)
                         },
                         onSendMessage = { text, photoUri ->
                             viewModel.sendChatMessage(
@@ -522,6 +564,60 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 else -> viewModel.showToast("${item.title} sudah ditandai dibaca")
                             }
                         }
+                    )
+                }
+
+                composable(Routes.OUTGOING_CALL) {
+                    PanggilanKeluarScreen(
+                        callState = activeCall,
+                        onCancelCall = {
+                            viewModel.cancelOutgoingCall()
+                            navController.popBackStack()
+                        },
+                        onConnected = {
+                            viewModel.connectActiveCall()
+                            navController.navigate(Routes.ACTIVE_CALL) {
+                                popUpTo(Routes.OUTGOING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenChat = {
+                            navController.navigate(Routes.chatThreadRoute(activeCall.technician.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMute = viewModel::toggleMute,
+                        onToggleSpeaker = viewModel::toggleSpeaker,
+                        onDialCellular = {
+                            viewModel.dialPhoneNumber(context, activeCall.technician.phone)
+                        }
+                    )
+                }
+
+                composable(Routes.INCOMING_CALL) {
+                    PanggilanMasukScreen(
+                        callState = activeCall,
+                        isTechnicianReceiver = false,
+                        onAccept = {
+                            viewModel.connectActiveCall()
+                            navController.navigate(Routes.ACTIVE_CALL) {
+                                popUpTo(Routes.INCOMING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onDecline = {
+                            viewModel.declineIncomingCall()
+                            navController.popBackStack()
+                        },
+                        onQuickReplyAndDecline = { reply ->
+                            val techId = activeCall.technician.id
+                            viewModel.declineIncomingCall(quickReplyText = reply)
+                            navController.navigate(Routes.chatThreadRoute(techId)) {
+                                popUpTo(Routes.INCOMING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMuteRinger = viewModel::toggleRingerMuted
                     )
                 }
 
@@ -567,8 +663,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onToggleDarkMode = viewModel::setDarkMode,
                         onSelectLanguage = viewModel::setLanguage,
                         onTestCall = {
-                            viewModel.startCall(defaultTechnicians.first())
-                            navController.navigate(Routes.ACTIVE_CALL)
+                            viewModel.startCall(technicians.firstOrNull() ?: defaultTechnicians.first())
+                            navController.navigate(Routes.OUTGOING_CALL)
                         },
                         onLogout = {
                             viewModel.logout {
@@ -955,6 +1051,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         technicianName = prefs.techName,
+                        nurseContacts = nurseContacts,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(Routes.TECH_HOME) {
@@ -967,10 +1064,34 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         },
                         onCallNurse = { nurse ->
                             viewModel.startNurseCall(nurse)
-                            navController.navigate(Routes.TECH_ACTIVE_CALL)
+                            navController.navigate(Routes.TECH_OUTGOING_CALL)
+                        },
+                        onSimulateIncomingCall = { nurse ->
+                            val priorityAsset = assets.activeRepairQueue().firstOrNull()
+                            viewModel.startIncomingCallFromNurse(
+                                nurse = nurse,
+                                assetLabel = priorityAsset?.let { "${it.name} • ${it.code} (${it.room})" }
+                                    ?: "Ventilator • AST-001 (ICU)"
+                            )
+                            navController.navigate(Routes.TECH_INCOMING_CALL)
+                        },
+                        onAddContact = {
+                            navController.navigate(Routes.TECH_ADD_CONTACT)
                         },
                         onClearChat = viewModel::clearChatHistory,
                         onDeleteCallLog = viewModel::deleteCallLog
+                    )
+                }
+
+                composable(Routes.TECH_ADD_CONTACT) {
+                    TambahKontakScreen(
+                        isTechnicianTarget = false,
+                        actorSubtitle = "Tambah Perawat / Ruangan • Teknisi ATEM",
+                        onBack = { navController.popBackStack() },
+                        onSave = { name, unit, ext, phone, shift, isOnline ->
+                            viewModel.addNurseContact(name, unit, ext, phone, shift, isOnline)
+                            navController.popBackStack()
+                        }
                     )
                 }
 
@@ -978,9 +1099,13 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     route = Routes.TECH_CHAT_THREAD,
                     arguments = listOf(navArgument("nurseId") { type = NavType.StringType })
                 ) { entry ->
-                    val nurseId = entry.arguments?.getString("nurseId") ?: defaultNurseContacts.first().id
-                    val nurse = defaultNurseContacts.firstOrNull { it.id == nurseId } ?: defaultNurseContacts.first()
-                    val technician = defaultTechnicians.firstOrNull { it.id == nurse.threadKey } ?: defaultTechnicians.first()
+                    val nurseId = entry.arguments?.getString("nurseId") ?: nurseContacts.firstOrNull()?.id ?: defaultNurseContacts.first().id
+                    val nurse = nurseContacts.firstOrNull { it.id == nurseId }
+                        ?: nurseContacts.firstOrNull()
+                        ?: defaultNurseContacts.first()
+                    val technician = technicians.firstOrNull { it.id == nurse.threadKey }
+                        ?: technicians.firstOrNull()
+                        ?: defaultTechnicians.first()
                     val threadMessages by viewModel.observeMessagesForTechnician(nurse.threadKey)
                         .collectAsStateWithLifecycle(initialValue = emptyList())
 
@@ -1009,7 +1134,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 assetLabel = linkedAsset?.let { "${it.name} • ${it.code} (${it.room})" }
                                     ?: "Koordinasi ${nurse.unit}"
                             )
-                            navController.navigate(Routes.TECH_ACTIVE_CALL)
+                            navController.navigate(Routes.TECH_OUTGOING_CALL)
                         },
                         onSendMessage = { text, photoUri ->
                             viewModel.sendChatMessage(
@@ -1025,9 +1150,73 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                     )
                 }
 
+                composable(Routes.TECH_OUTGOING_CALL) {
+                    val matchedNurse = remember(activeCall.technician.id, nurseContacts) {
+                        nurseContacts.firstOrNull { it.threadKey == activeCall.technician.id }
+                            ?: nurseContacts.firstOrNull()
+                            ?: defaultNurseContacts.first()
+                    }
+                    PanggilanKeluarScreen(
+                        callState = activeCall,
+                        onCancelCall = {
+                            viewModel.cancelOutgoingCall()
+                            navController.popBackStack()
+                        },
+                        onConnected = {
+                            viewModel.connectActiveCall()
+                            navController.navigate(Routes.TECH_ACTIVE_CALL) {
+                                popUpTo(Routes.TECH_OUTGOING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenChat = {
+                            navController.navigate(Routes.techChatThreadRoute(matchedNurse.id)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMute = viewModel::toggleMute,
+                        onToggleSpeaker = viewModel::toggleSpeaker,
+                        onDialCellular = {
+                            viewModel.dialPhoneNumber(context, activeCall.technician.phone)
+                        }
+                    )
+                }
+
+                composable(Routes.TECH_INCOMING_CALL) {
+                    val matchedNurse = remember(activeCall.technician.id, nurseContacts) {
+                        nurseContacts.firstOrNull { it.threadKey == activeCall.technician.id }
+                            ?: nurseContacts.firstOrNull()
+                            ?: defaultNurseContacts.first()
+                    }
+                    PanggilanMasukScreen(
+                        callState = activeCall,
+                        isTechnicianReceiver = true,
+                        onAccept = {
+                            viewModel.connectActiveCall()
+                            navController.navigate(Routes.TECH_ACTIVE_CALL) {
+                                popUpTo(Routes.TECH_INCOMING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onDecline = {
+                            viewModel.declineIncomingCall()
+                            navController.popBackStack()
+                        },
+                        onQuickReplyAndDecline = { reply ->
+                            viewModel.declineIncomingCall(quickReplyText = reply)
+                            navController.navigate(Routes.techChatThreadRoute(matchedNurse.id)) {
+                                popUpTo(Routes.TECH_INCOMING_CALL) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onToggleMuteRinger = viewModel::toggleRingerMuted
+                    )
+                }
+
                 composable(Routes.TECH_ACTIVE_CALL) {
-                    val matchedNurse = remember(activeCall.technician.id) {
-                        defaultNurseContacts.firstOrNull { it.threadKey == activeCall.technician.id }
+                    val matchedNurse = remember(activeCall.technician.id, nurseContacts) {
+                        nurseContacts.firstOrNull { it.threadKey == activeCall.technician.id }
+                            ?: nurseContacts.firstOrNull()
                             ?: defaultNurseContacts.first()
                     }
                     PanggilanAktifScreen(

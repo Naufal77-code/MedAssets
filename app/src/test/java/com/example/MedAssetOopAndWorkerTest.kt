@@ -5,6 +5,7 @@ import com.example.data.AuditReportExporter
 import com.example.data.BaseReportExporter
 import com.example.data.CalibrationAlert
 import com.example.data.ChatMessageEntity
+import com.example.data.ContactEntity
 import com.example.data.CsvReportExporter
 import com.example.data.FakeMedAssetRepository
 import com.example.data.MedAssetRepository
@@ -12,6 +13,7 @@ import com.example.data.MedicalAssetEntity
 import com.example.data.PdfReportExporter
 import com.example.data.activeRepairQueue
 import com.example.data.calibrationAlert
+import com.example.data.generateContactInitials
 import com.example.data.parseIndoDateOrNull
 import com.example.worker.CalibrationAlertEvaluator
 import kotlinx.coroutines.flow.first
@@ -198,5 +200,53 @@ class MedAssetOopAndWorkerTest {
         assertEquals(2, thread.size)
         assertTrue(thread[0].isFromNurse)
         assertTrue(!thread[1].isFromNurse)
+    }
+
+    @Test
+    fun fakeRepository_persistsCustomContactsAndGeneratesInitials() = runTest {
+        assertEquals("DP", generateContactInitials("Dimas Pratama, S.T."))
+        assertEquals("SR", generateContactInitials("Ns. Siti Rahmawati"))
+        assertEquals("KT", generateContactInitials("   "))
+
+        val repo: MedAssetRepository = FakeMedAssetRepository()
+        val techContact = ContactEntity(
+            id = "tech_custom_1",
+            contactType = "TECHNICIAN",
+            name = "Dimas Pratama, S.T.",
+            initials = generateContactInitials("Dimas Pratama, S.T."),
+            roleOrUnit = "Teknisi ATEM Senior",
+            extension = "Ext. 210",
+            phone = "0812-9999-0001",
+            shift = "Shift Pagi",
+            threadKey = "tech_custom_1",
+            isOnline = true
+        )
+        val nurseContact = ContactEntity(
+            id = "nurse_custom_1",
+            contactType = "NURSE",
+            name = "Ns. Siti Rahmawati",
+            initials = generateContactInitials("Ns. Siti Rahmawati"),
+            roleOrUnit = "Unit NICU",
+            extension = "Ext. 115",
+            phone = "0812-8888-0002",
+            shift = "Shift Siang",
+            threadKey = "nurse_custom_1",
+            isOnline = false
+        )
+
+        repo.addContact(techContact)
+        repo.addContact(nurseContact)
+
+        val saved = repo.contacts.first()
+        assertEquals(2, saved.size)
+        val mappedTech = techContact.toHospitalTechnician()
+        assertEquals("DP", mappedTech.initials)
+        assertEquals("Teknisi ATEM Senior", mappedTech.roleLabel)
+        val mappedNurse = nurseContact.toHospitalNurseContact()
+        assertEquals("Unit NICU", mappedNurse.unit)
+        assertEquals("nurse_custom_1", mappedNurse.threadKey)
+
+        repo.deleteContact("tech_custom_1")
+        assertEquals(1, repo.contacts.first().size)
     }
 }

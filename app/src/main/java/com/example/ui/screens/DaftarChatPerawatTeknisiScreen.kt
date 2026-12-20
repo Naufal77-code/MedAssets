@@ -1,12 +1,14 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,15 +21,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddIcCall
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.RingVolume
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
@@ -61,7 +64,6 @@ import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
 import com.example.data.HospitalNurseContact
 import com.example.data.defaultNurseContacts
-import com.example.ui.components.AppModalSheet
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.theme.MedAssetTheme
 
@@ -75,9 +77,12 @@ fun DaftarChatPerawatTeknisiScreen(
     messages: List<ChatMessageEntity>,
     callLogs: List<CallLogEntity>,
     technicianName: String,
+    nurseContacts: List<HospitalNurseContact> = defaultNurseContacts,
     onBack: () -> Unit,
     onOpenNurseThread: (HospitalNurseContact) -> Unit,
     onCallNurse: (HospitalNurseContact) -> Unit,
+    onSimulateIncomingCall: (HospitalNurseContact) -> Unit = {},
+    onAddContact: () -> Unit = {},
     onClearChat: (String) -> Unit = {},
     onDeleteCallLog: (Int) -> Unit = {}
 ) {
@@ -87,23 +92,24 @@ fun DaftarChatPerawatTeknisiScreen(
     var activeTab by rememberSaveable { mutableStateOf("chat") }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var showNursePicker by remember { mutableStateOf(false) }
     var nurseChatToDelete by remember { mutableStateOf<HospitalNurseContact?>(null) }
     var callLogToDelete by remember { mutableStateOf<CallLogEntity?>(null) }
 
-    val unreadNurseChatCount = remember(messages) {
-        defaultNurseContacts.count { nurse ->
+    val unreadNurseChatCount = remember(messages, nurseContacts) {
+        nurseContacts.count { nurse ->
             messages.any { it.technicianId == nurse.threadKey && it.isFromNurse && !it.isRead }
         }
     }
 
-    val filteredNurses = remember(searchQuery, messages) {
+    val filteredNurses = remember(searchQuery, messages, nurseContacts) {
         val q = searchQuery.trim().lowercase()
-        defaultNurseContacts.filter { nurse ->
+        nurseContacts.filter { nurse ->
             val lastMsg = messages.lastOrNull { it.technicianId == nurse.threadKey }?.text.orEmpty()
             q.isEmpty() ||
                 nurse.name.lowercase().contains(q) ||
                 nurse.unit.lowercase().contains(q) ||
+                nurse.phone.lowercase().contains(q) ||
+                nurse.shift.lowercase().contains(q) ||
                 lastMsg.lowercase().contains(q)
         }
     }
@@ -119,15 +125,15 @@ fun DaftarChatPerawatTeknisiScreen(
         containerColor = c.surfaceCard,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showNursePicker = true },
+                onClick = onAddContact,
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("tech_chat_fab")
             ) {
                 Icon(
-                    imageVector = if (activeTab == "chat") Icons.Filled.Add else Icons.Filled.AddIcCall,
-                    contentDescription = if (activeTab == "chat") "Chat perawat baru" else "Hubungi ruangan"
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Tambah kontak"
                 )
             }
         }
@@ -237,7 +243,10 @@ fun DaftarChatPerawatTeknisiScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             if (activeTab == "chat") {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
                     items(filteredNurses, key = { it.id }) { nurse ->
                         val threadMessages = messages.filter { it.technicianId == nurse.threadKey }
                         val latest = threadMessages.lastOrNull()
@@ -317,9 +326,143 @@ fun DaftarChatPerawatTeknisiScreen(
                     }
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
+                    item(key = "banner_simulasi_masuk_teknisi") {
+                        val sampleCaller = nurseContacts.firstOrNull() ?: defaultNurseContacts.first()
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = c.greenContainer.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, c.greenSolid.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .testTag("btn_simulasi_panggilan_masuk_tech")
+                                .clickable { onSimulateIncomingCall(sampleCaller) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(c.greenSolid),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.RingVolume,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Simulasikan Panggilan Masuk",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = c.onGreenContainer
+                                    )
+                                    Text(
+                                        text = "Uji layar telepon masuk dari ${sampleCaller.name} (${sampleCaller.unit})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = c.onGreenContainer.copy(alpha = 0.8f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item(key = "header_kontak_ruangan") {
+                        Text(
+                            text = "KONTAK PERAWAT & RUANGAN (${filteredNurses.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    items(filteredNurses, key = { "contact_${it.id}" }) { nurse ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onCallNurse(nurse) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = nurse.initials,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "${nurse.name} (${nurse.unit})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${nurse.extension} • ${nurse.phone} • ${nurse.shift}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onCallNurse(nurse) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Call,
+                                    contentDescription = "Hubungi ${nurse.name}",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (filteredCalls.isNotEmpty()) {
+                        item(key = "header_riwayat_telepon_tech") {
+                            Text(
+                                text = "RIWAYAT PANGGILAN (${filteredCalls.size})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                     items(filteredCalls, key = { it.id }) { log ->
-                        val matchedNurse = defaultNurseContacts.firstOrNull { it.threadKey == log.technicianId }
+                        val matchedNurse = nurseContacts.firstOrNull { it.threadKey == log.technicianId }
+                            ?: nurseContacts.firstOrNull()
                             ?: defaultNurseContacts.first()
                         SwipeableActionRow(
                             onDelete = { callLogToDelete = log }
@@ -391,66 +534,6 @@ fun DaftarChatPerawatTeknisiScreen(
         }
     }
 
-    if (showNursePicker) {
-        AppModalSheet(
-            title = if (activeTab == "chat") "Chat Perawat Ruangan" else "Hubungi Ruangan Perawat",
-            onDismiss = { showNursePicker = false }
-        ) {
-            defaultNurseContacts.forEach { nurse ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable {
-                            showNursePicker = false
-                            if (activeTab == "chat") onOpenNurseThread(nurse) else onCallNurse(nurse)
-                        }
-                        .padding(vertical = 10.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = nurse.initials,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                        Column {
-                            Text(nurse.name, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "${nurse.unit} • ${nurse.extension} • ${nurse.shift}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (nurse.isOnline) c.greenContainer else MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Text(
-                            text = if (nurse.isOnline) "Online" else "Standby",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (nurse.isOnline) c.onGreenContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     if (nurseChatToDelete != null) {
         AlertDialog(
             onDismissRequest = { nurseChatToDelete = null },
@@ -480,7 +563,7 @@ fun DaftarChatPerawatTeknisiScreen(
             onDismissRequest = { callLogToDelete = null },
             title = { Text("Hapus Panggilan") },
             text = {
-                val matchedNurse = defaultNurseContacts.firstOrNull { it.threadKey == callLogToDelete?.technicianId }
+                val matchedNurse = nurseContacts.firstOrNull { it.threadKey == callLogToDelete?.technicianId }
                 Text("Hapus panggilan dengan ${matchedNurse?.name ?: callLogToDelete?.technicianName}? Jika dihapus, panggilan sebelumnya tidak dapat dipulihkan.")
             },
             confirmButton = {

@@ -21,6 +21,7 @@ class LocalMedAssetRepository(
     override val allMessages: Flow<List<ChatMessageEntity>> = dao.observeAllMessages()
     override val callLogs: Flow<List<CallLogEntity>> = dao.observeCallLogs()
     override val notifications: Flow<List<AppNotificationEntity>> = dao.observeNotifications()
+    override val contacts: Flow<List<ContactEntity>> = dao.observeContacts()
 
     override suspend fun ensureSeeded() {
         seedMutex.withLock {
@@ -123,6 +124,10 @@ class LocalMedAssetRepository(
     override suspend fun addCallLog(log: CallLogEntity) = dao.insertCallLog(log)
 
     override suspend fun deleteCallLog(callLogId: Int) = dao.deleteCallLog(callLogId)
+
+    override suspend fun addContact(contact: ContactEntity) = dao.insertContact(contact)
+
+    override suspend fun deleteContact(contactId: String) = dao.deleteContact(contactId)
 
     override suspend fun markAllNotificationsRead() = dao.markAllNotificationsRead()
 

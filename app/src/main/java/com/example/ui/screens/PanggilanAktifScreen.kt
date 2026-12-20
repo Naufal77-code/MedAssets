@@ -25,10 +25,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MicOff
@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.state.ActiveCallState
+import com.example.ui.state.CallDirection
 import com.example.ui.theme.MedAssetTheme
 import com.example.ui.theme.MonoSmallStyle
 import com.example.ui.theme.MonoTitleStyle
@@ -123,7 +124,11 @@ fun PanggilanAktifScreen(
                                 .clip(CircleShape)
                                 .background(c.greenSolid)
                         )
-                        Text("Terhubung", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        Text(
+                            text = if (callState.direction == CallDirection.INCOMING) "Panggilan Masuk • Terhubung" else "Terhubung",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
                     }
                 }
 
@@ -136,7 +141,7 @@ fun PanggilanAktifScreen(
                         .clickable(onClick = onOpenChat)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Chat, contentDescription = "Buka Chat ATEM", tint = Color.White, modifier = Modifier.size(20.dp))
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Buka Chat ATEM", tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                 }
             }

@@ -12,9 +12,10 @@ import androidx.room.RoomDatabase
         ChatMessageEntity::class,
         CallLogEntity::class,
         AppNotificationEntity::class,
-        MaintenanceLogEntity::class
+        MaintenanceLogEntity::class,
+        ContactEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class MedAssetDatabase : RoomDatabase() {

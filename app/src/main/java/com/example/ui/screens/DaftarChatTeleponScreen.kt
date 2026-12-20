@@ -1,11 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddIcCall
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Engineering
+import androidx.compose.material.icons.filled.RingVolume
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
@@ -60,7 +63,6 @@ import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
 import com.example.data.HospitalTechnician
 import com.example.data.defaultTechnicians
-import com.example.ui.components.AppModalSheet
 import com.example.ui.components.ContextualTopBar
 import com.example.ui.theme.MedAssetTheme
 
@@ -69,10 +71,13 @@ fun DaftarChatTeleponScreen(
     messages: List<ChatMessageEntity>,
     callLogs: List<CallLogEntity>,
     unitSubtitle: String,
+    technicians: List<HospitalTechnician> = defaultTechnicians,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onOpenThread: (HospitalTechnician) -> Unit,
     onStartCall: (HospitalTechnician) -> Unit,
+    onSimulateIncomingCall: (HospitalTechnician) -> Unit = {},
+    onAddContact: () -> Unit = {},
     onClearChat: (String) -> Unit = {},
     onDeleteCallLog: (Int) -> Unit = {}
 ) {
@@ -80,21 +85,25 @@ fun DaftarChatTeleponScreen(
     var activeTab by rememberSaveable { mutableStateOf("chat") }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var showTechnicianPicker by remember { mutableStateOf(false) }
     var chatTechToDelete by remember { mutableStateOf<HospitalTechnician?>(null) }
     var callLogToDelete by remember { mutableStateOf<CallLogEntity?>(null) }
 
-    val unreadChatCount = remember(messages) {
-        defaultTechnicians.count { tech ->
+    val unreadChatCount = remember(messages, technicians) {
+        technicians.count { tech ->
             messages.any { it.technicianId == tech.id && !it.isFromNurse && !it.isRead }
         }
     }
 
-    val filteredTechnicians = remember(searchQuery, messages) {
+    val filteredTechnicians = remember(searchQuery, messages, technicians) {
         val q = searchQuery.trim().lowercase()
-        defaultTechnicians.filter { tech ->
+        technicians.filter { tech ->
             val lastMsg = messages.lastOrNull { it.technicianId == tech.id }?.text.orEmpty()
-            q.isEmpty() || tech.name.lowercase().contains(q) || lastMsg.lowercase().contains(q)
+            q.isEmpty() ||
+                tech.name.lowercase().contains(q) ||
+                tech.roleLabel.lowercase().contains(q) ||
+                tech.phone.lowercase().contains(q) ||
+                tech.shift.lowercase().contains(q) ||
+                lastMsg.lowercase().contains(q)
         }
     }
 
@@ -109,15 +118,15 @@ fun DaftarChatTeleponScreen(
         containerColor = c.surfaceCard,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showTechnicianPicker = true },
+                onClick = onAddContact,
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("chat_fab")
             ) {
                 Icon(
-                    imageVector = if (activeTab == "chat") Icons.Filled.Add else Icons.Filled.AddIcCall,
-                    contentDescription = if (activeTab == "chat") "Chat baru" else "Panggilan baru"
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Tambah kontak"
                 )
             }
         }
@@ -233,7 +242,10 @@ fun DaftarChatTeleponScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             if (activeTab == "chat") {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
                     items(filteredTechnicians, key = { it.id }) { tech ->
                         val threadMessages = messages.filter { it.technicianId == tech.id }
                         val latest = threadMessages.lastOrNull()
@@ -313,9 +325,143 @@ fun DaftarChatTeleponScreen(
                     }
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
+                    item(key = "banner_simulasi_masuk_perawat") {
+                        val sampleCaller = technicians.firstOrNull() ?: defaultTechnicians.first()
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = c.greenContainer.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, c.greenSolid.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .testTag("btn_simulasi_panggilan_masuk")
+                                .clickable { onSimulateIncomingCall(sampleCaller) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(c.greenSolid),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.RingVolume,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Simulasikan Panggilan Masuk",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = c.onGreenContainer
+                                    )
+                                    Text(
+                                        text = "Uji layar telepon masuk dari ${sampleCaller.name}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = c.onGreenContainer.copy(alpha = 0.8f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item(key = "header_kontak_cepat") {
+                        Text(
+                            text = "KONTAK TEKNISI (${filteredTechnicians.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    items(filteredTechnicians, key = { "contact_${it.id}" }) { tech ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onStartCall(tech) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = tech.initials,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "${tech.name} (${tech.roleLabel})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${tech.extension} • ${tech.phone} • ${tech.shift}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onStartCall(tech) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Call,
+                                    contentDescription = "Telepon ${tech.name}",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (filteredCalls.isNotEmpty()) {
+                        item(key = "header_riwayat_telepon") {
+                            Text(
+                                text = "RIWAYAT PANGGILAN (${filteredCalls.size})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                     items(filteredCalls, key = { it.id }) { log ->
-                        val tech = defaultTechnicians.firstOrNull { it.id == log.technicianId }
+                        val tech = technicians.firstOrNull { it.id == log.technicianId }
+                            ?: technicians.firstOrNull()
                             ?: defaultTechnicians.first()
                         SwipeableActionRow(
                             onDelete = { callLogToDelete = log }
@@ -381,66 +527,6 @@ fun DaftarChatTeleponScreen(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                }
-            }
-        }
-    }
-
-    if (showTechnicianPicker) {
-        AppModalSheet(
-            title = if (activeTab == "chat") "Mulai Chat Teknisi" else "Hubungi Teknisi ATEM",
-            onDismiss = { showTechnicianPicker = false }
-        ) {
-            defaultTechnicians.forEach { tech ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable {
-                            showTechnicianPicker = false
-                            if (activeTab == "chat") onOpenThread(tech) else onStartCall(tech)
-                        }
-                        .padding(vertical = 10.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tech.initials,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                        Column {
-                            Text(tech.name, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "${tech.extension} • ${tech.shift}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (tech.isOnline) c.greenContainer else MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Text(
-                            text = if (tech.isOnline) "Online" else "Standby",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (tech.isOnline) c.onGreenContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
                     }
                 }
             }

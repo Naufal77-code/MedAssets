@@ -14,6 +14,7 @@ import com.example.data.BaseReportExporter
 import com.example.data.BorrowRequestEntity
 import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
+import com.example.data.ContactEntity
 import com.example.data.HospitalNurseContact
 import com.example.data.HospitalTechnician
 import com.example.data.LocalMedAssetRepository
@@ -24,7 +25,9 @@ import com.example.data.MedicalAssetEntity
 import com.example.data.PreferencesRepository
 import com.example.data.UserRole
 import com.example.data.activeRepairQueue
+import com.example.data.defaultNurseContacts
 import com.example.data.defaultTechnicians
+import com.example.data.generateContactInitials
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,12 +47,27 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+enum class CallDirection {
+    OUTGOING,
+    INCOMING
+}
+
+enum class CallPhase {
+    RINGING,
+    CONNECTED,
+    ENDED
+}
+
 data class ActiveCallState(
     val technician: HospitalTechnician = defaultTechnicians.first(),
     val assetLabel: String = "Ventilator • AST-001 (ICU)",
+    val callerNote: String = "",
+    val direction: CallDirection = CallDirection.OUTGOING,
+    val phase: CallPhase = CallPhase.CONNECTED,
     val durationSeconds: Int = 84,
     val isMuted: Boolean = false,
     val isSpeaker: Boolean = true,
+    val isRingerMuted: Boolean = false,
     val isActive: Boolean = false
 )
 
@@ -92,6 +111,32 @@ class MedAssetViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+
+    val technicians: StateFlow<List<HospitalTechnician>> = repository.contacts
+        .map { saved ->
+            val custom = saved
+                .filter { it.contactType == "TECHNICIAN" }
+                .map { it.toHospitalTechnician() }
+            (custom + defaultTechnicians).distinctBy { it.id }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = defaultTechnicians
+        )
+
+    val nurseContacts: StateFlow<List<HospitalNurseContact>> = repository.contacts
+        .map { saved ->
+            val custom = saved
+                .filter { it.contactType == "NURSE" }
+                .map { it.toHospitalNurseContact() }
+            (custom + defaultNurseContacts).distinctBy { it.id }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = defaultNurseContacts
+        )
 
     private val _activeCall = MutableStateFlow(ActiveCallState())
     val activeCall: StateFlow<ActiveCallState> = _activeCall.asStateFlow()
@@ -480,24 +525,96 @@ class MedAssetViewModel(
         }
     }
 
-    fun startCall(technician: HospitalTechnician, assetLabel: String = "Ventilator • AST-001 (ICU)") {
+    fun addTechnicianContact(
+        name: String,
+        roleLabel: String,
+        extension: String,
+        phone: String,
+        shift: String,
+        isOnline: Boolean
+    ): HospitalTechnician {
+        val cleanName = name.trim()
+        val cleanRole = roleLabel.trim().ifBlank { "Teknisi ATEM" }
+        val cleanExt = formatExtension(extension)
+        val cleanPhone = phone.trim()
+        val cleanShift = shift.trim().ifBlank { "Shift Pagi" }
+        val id = "tech_custom_${System.currentTimeMillis()}"
+        val entity = ContactEntity(
+            id = id,
+            contactType = "TECHNICIAN",
+            name = cleanName,
+            initials = generateContactInitials(cleanName),
+            roleOrUnit = cleanRole,
+            extension = cleanExt,
+            phone = cleanPhone,
+            shift = cleanShift,
+            threadKey = id,
+            isOnline = isOnline
+        )
+        viewModelScope.launch {
+            repository.addContact(entity)
+            showToast("Kontak $cleanName berhasil ditambahkan")
+        }
+        return entity.toHospitalTechnician()
+    }
+
+    fun addNurseContact(
+        name: String,
+        unit: String,
+        extension: String,
+        phone: String,
+        shift: String,
+        isOnline: Boolean
+    ): HospitalNurseContact {
+        val cleanName = name.trim()
+        val cleanUnit = unit.trim().ifBlank { "Unit ICU" }
+        val cleanExt = formatExtension(extension)
+        val cleanPhone = phone.trim()
+        val cleanShift = shift.trim().ifBlank { "Shift Pagi" }
+        val id = "nurse_custom_${System.currentTimeMillis()}"
+        val entity = ContactEntity(
+            id = id,
+            contactType = "NURSE",
+            name = cleanName,
+            initials = generateContactInitials(cleanName),
+            roleOrUnit = cleanUnit,
+            extension = cleanExt,
+            phone = cleanPhone,
+            shift = cleanShift,
+            threadKey = id,
+            isOnline = isOnline
+        )
+        viewModelScope.launch {
+            repository.addContact(entity)
+            showToast("Kontak $cleanName ($cleanUnit) berhasil ditambahkan")
+        }
+        return entity.toHospitalNurseContact()
+    }
+
+    private fun formatExtension(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return "Ext. -"
+        return if (trimmed.startsWith("Ext", ignoreCase = true)) trimmed else "Ext. $trimmed"
+    }
+
+    fun startCall(
+        technician: HospitalTechnician,
+        assetLabel: String = "Ventilator • AST-001 (ICU)",
+        callerNote: String = "Menghubungi untuk koordinasi alat medis"
+    ) {
         callTimerJob?.cancel()
         _activeCall.value = ActiveCallState(
             technician = technician,
             assetLabel = assetLabel,
+            callerNote = callerNote,
+            direction = CallDirection.OUTGOING,
+            phase = CallPhase.RINGING,
             durationSeconds = 0,
             isMuted = false,
-            isSpeaker = true,
+            isSpeaker = false,
+            isRingerMuted = false,
             isActive = true
         )
-        callTimerJob = viewModelScope.launch {
-            while (true) {
-                delay(1000L)
-                _activeCall.value = _activeCall.value.copy(
-                    durationSeconds = _activeCall.value.durationSeconds + 1
-                )
-            }
-        }
     }
 
     fun startRoomCall(roomName: String, phoneExt: String = "Ext. 208", assetLabel: String = "Stok Alat Cadangan") {
@@ -511,10 +628,14 @@ class MedAssetViewModel(
             shift = "Piket Ruangan",
             isOnline = true
         )
-        startCall(roomTech, assetLabel)
+        startCall(roomTech, assetLabel, callerNote = "Menghubungi petugas penyimpanan cadangan")
     }
 
-    fun startNurseCall(nurse: HospitalNurseContact, assetLabel: String = "Koordinasi Alat Ruangan") {
+    fun startNurseCall(
+        nurse: HospitalNurseContact,
+        assetLabel: String = "Koordinasi Alat Ruangan",
+        callerNote: String = "Menghubungi ruangan ${nurse.unit}"
+    ) {
         val nurseTarget = HospitalTechnician(
             id = nurse.threadKey,
             name = nurse.name,
@@ -525,7 +646,149 @@ class MedAssetViewModel(
             shift = nurse.shift,
             isOnline = nurse.isOnline
         )
-        startCall(nurseTarget, assetLabel)
+        startCall(nurseTarget, assetLabel, callerNote = callerNote)
+    }
+
+    fun startIncomingCallFromTechnician(
+        technician: HospitalTechnician,
+        assetLabel: String = "Ventilator • AST-001 (ICU)",
+        callerNote: String = "Tindak lanjut SPK #2408 — konfirmasi kondisi alat"
+    ) {
+        callTimerJob?.cancel()
+        _activeCall.value = ActiveCallState(
+            technician = technician,
+            assetLabel = assetLabel,
+            callerNote = callerNote,
+            direction = CallDirection.INCOMING,
+            phase = CallPhase.RINGING,
+            durationSeconds = 0,
+            isMuted = false,
+            isSpeaker = false,
+            isRingerMuted = false,
+            isActive = true
+        )
+    }
+
+    fun startIncomingCallFromNurse(
+        nurse: HospitalNurseContact,
+        assetLabel: String = "Ventilator • AST-001 (ICU)",
+        callerNote: String = "Laporan darurat dari ${nurse.unit} — butuh pengecekan segera"
+    ) {
+        callTimerJob?.cancel()
+        val caller = HospitalTechnician(
+            id = nurse.threadKey,
+            name = nurse.name,
+            initials = nurse.initials,
+            roleLabel = "Perawat ${nurse.unit}",
+            extension = nurse.extension,
+            phone = nurse.phone,
+            shift = nurse.shift,
+            isOnline = nurse.isOnline
+        )
+        _activeCall.value = ActiveCallState(
+            technician = caller,
+            assetLabel = assetLabel,
+            callerNote = callerNote,
+            direction = CallDirection.INCOMING,
+            phase = CallPhase.RINGING,
+            durationSeconds = 0,
+            isMuted = false,
+            isSpeaker = false,
+            isRingerMuted = false,
+            isActive = true
+        )
+    }
+
+    /** Memulai timer & memindahkan panggilan keluar/masuk ke status terhubung aktif. */
+    fun connectActiveCall() {
+        val current = _activeCall.value
+        if (current.phase == CallPhase.CONNECTED && callTimerJob?.isActive == true) return
+        callTimerJob?.cancel()
+        _activeCall.value = current.copy(
+            phase = CallPhase.CONNECTED,
+            durationSeconds = 0,
+            isActive = true
+        )
+        callTimerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000L)
+                _activeCall.value = _activeCall.value.copy(
+                    durationSeconds = _activeCall.value.durationSeconds + 1
+                )
+            }
+        }
+    }
+
+    fun cancelOutgoingCall() {
+        val state = _activeCall.value
+        callTimerJob?.cancel()
+        val nowTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        viewModelScope.launch {
+            repository.addCallLog(
+                CallLogEntity(
+                    technicianId = state.technician.id,
+                    technicianName = state.technician.name,
+                    technicianInitials = state.technician.initials,
+                    roleLabel = state.technician.roleLabel,
+                    isOutgoing = true,
+                    timeLabel = "Hari ini, $nowTime",
+                    durationLabel = "Dibatalkan",
+                    assetTag = extractAssetTag(state.assetLabel)
+                )
+            )
+            _activeCall.value = state.copy(phase = CallPhase.ENDED, isActive = false)
+            showToast("Panggilan keluar dibatalkan")
+        }
+    }
+
+    fun declineIncomingCall(quickReplyText: String? = null) {
+        val state = _activeCall.value
+        callTimerJob?.cancel()
+        val nowTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        viewModelScope.launch {
+            repository.addCallLog(
+                CallLogEntity(
+                    technicianId = state.technician.id,
+                    technicianName = state.technician.name,
+                    technicianInitials = state.technician.initials,
+                    roleLabel = state.technician.roleLabel,
+                    isOutgoing = false,
+                    timeLabel = "Hari ini, $nowTime",
+                    durationLabel = if (quickReplyText.isNullOrBlank()) "Ditolak" else "Dibalas Chat",
+                    assetTag = extractAssetTag(state.assetLabel)
+                )
+            )
+            if (!quickReplyText.isNullOrBlank()) {
+                val isFromNurse = preferences.value.role != UserRole.TEKNISI_ATEM
+                val sender = if (isFromNurse) preferences.value.nurseName else preferences.value.techName
+                repository.sendMessage(
+                    ChatMessageEntity(
+                        technicianId = state.technician.id,
+                        senderName = sender,
+                        isFromNurse = isFromNurse,
+                        text = quickReplyText,
+                        timeLabel = nowTime,
+                        isRead = true,
+                        assetTag = extractAssetTag(state.assetLabel)
+                    )
+                )
+                showToast("Panggilan ditolak & pesan cepat terkirim")
+            } else {
+                showToast("Panggilan masuk ditolak")
+            }
+            _activeCall.value = state.copy(phase = CallPhase.ENDED, isActive = false)
+        }
+    }
+
+    fun toggleRingerMuted() {
+        val next = !_activeCall.value.isRingerMuted
+        _activeCall.value = _activeCall.value.copy(isRingerMuted = next)
+        showToast(if (next) "Nada dering dibisukan" else "Nada dering aktif")
+    }
+
+    private fun extractAssetTag(assetLabel: String): String {
+        val match = Regex("AST-\\d+").find(assetLabel)
+        return match?.value ?: "AST-001"
     }
 
     fun toggleMute() {
@@ -554,13 +817,13 @@ class MedAssetViewModel(
                     technicianName = state.technician.name,
                     technicianInitials = state.technician.initials,
                     roleLabel = state.technician.roleLabel,
-                    isOutgoing = true,
+                    isOutgoing = state.direction == CallDirection.OUTGOING,
                     timeLabel = "Hari ini, $nowTime",
                     durationLabel = formattedDur,
-                    assetTag = "AST-001"
+                    assetTag = extractAssetTag(state.assetLabel)
                 )
             )
-            _activeCall.value = state.copy(isActive = false)
+            _activeCall.value = state.copy(phase = CallPhase.ENDED, isActive = false)
             showToast("Panggilan diakhiri ($formattedDur)")
         }
     }

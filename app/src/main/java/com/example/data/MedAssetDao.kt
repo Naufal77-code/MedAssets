@@ -105,4 +105,13 @@ interface MedAssetDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMaintenanceLog(log: MaintenanceLogEntity)
+
+    @Query("SELECT * FROM contacts ORDER BY createdAt DESC")
+    fun observeContacts(): Flow<List<ContactEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertContact(contact: ContactEntity)
+
+    @Query("DELETE FROM contacts WHERE id = :contactId")
+    suspend fun deleteContact(contactId: String)
 }

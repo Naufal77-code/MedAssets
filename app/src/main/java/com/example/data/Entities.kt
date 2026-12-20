@@ -111,3 +111,55 @@ data class MaintenanceLogEntity(
     val photoBeforeUri: String? = null,
     val photoAfterUri: String? = null
 )
+
+@Entity(tableName = "contacts")
+data class ContactEntity(
+    @PrimaryKey val id: String,
+    val contactType: String, // "TECHNICIAN" atau "NURSE"
+    val name: String,
+    val initials: String,
+    val roleOrUnit: String,
+    val extension: String,
+    val phone: String,
+    val shift: String,
+    val threadKey: String,
+    val isOnline: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    fun toHospitalTechnician(): HospitalTechnician = HospitalTechnician(
+        id = id,
+        name = name,
+        initials = initials,
+        roleLabel = roleOrUnit,
+        extension = extension,
+        phone = phone,
+        shift = shift,
+        isOnline = isOnline
+    )
+
+    fun toHospitalNurseContact(): HospitalNurseContact = HospitalNurseContact(
+        id = id,
+        name = name,
+        initials = initials,
+        unit = roleOrUnit,
+        extension = extension,
+        phone = phone,
+        shift = shift,
+        threadKey = threadKey,
+        isOnline = isOnline
+    )
+}
+
+fun generateContactInitials(rawName: String): String {
+    val cleaned = rawName
+        .replace(Regex("^(Ns\\.|Dr\\.|dr\\.|Ir\\.|H\\.|Hj\\.)\\s*", RegexOption.IGNORE_CASE), "")
+        .substringBefore(",")
+        .trim()
+    val parts = cleaned.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val letters = when {
+        parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}"
+        parts.size == 1 -> parts[0].take(2)
+        else -> "KT"
+    }
+    return letters.uppercase()
+}

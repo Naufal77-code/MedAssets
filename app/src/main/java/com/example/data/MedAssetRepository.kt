@@ -16,6 +16,7 @@ interface MedAssetRepository {
     val allMessages: Flow<List<ChatMessageEntity>>
     val callLogs: Flow<List<CallLogEntity>>
     val notifications: Flow<List<AppNotificationEntity>>
+    val contacts: Flow<List<ContactEntity>>
 
     /** Mengisi dataset awal 16 aset PAIM bila database masih kosong. */
     suspend fun ensureSeeded()
@@ -54,6 +55,9 @@ interface MedAssetRepository {
 
     suspend fun addCallLog(log: CallLogEntity)
     suspend fun deleteCallLog(callLogId: Int)
+
+    suspend fun addContact(contact: ContactEntity)
+    suspend fun deleteContact(contactId: String)
 
     suspend fun markAllNotificationsRead()
     suspend fun markNotificationRead(id: String)

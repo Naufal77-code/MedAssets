@@ -16,7 +16,8 @@ class FakeMedAssetRepository(
     initialMessages: List<ChatMessageEntity> = SeedData.initialMessages,
     initialCallLogs: List<CallLogEntity> = SeedData.initialCallLogs,
     initialNotifications: List<AppNotificationEntity> = SeedData.initialNotifications,
-    initialMaintenanceLogs: List<MaintenanceLogEntity> = SeedData.initialMaintenanceLogs
+    initialMaintenanceLogs: List<MaintenanceLogEntity> = SeedData.initialMaintenanceLogs,
+    initialContacts: List<ContactEntity> = emptyList()
 ) : MedAssetRepository {
 
     private val nextId = AtomicInteger(1000)
@@ -27,6 +28,7 @@ class FakeMedAssetRepository(
     private val _callLogs = MutableStateFlow(initialCallLogs)
     private val _notifications = MutableStateFlow(initialNotifications)
     private val _maintenanceLogs = MutableStateFlow(initialMaintenanceLogs)
+    private val _contacts = MutableStateFlow(initialContacts)
 
     override val allAssets: Flow<List<MedicalAssetEntity>> = _assets.map { list ->
         list.sortedWith(
@@ -40,6 +42,7 @@ class FakeMedAssetRepository(
     override val allMessages: Flow<List<ChatMessageEntity>> = _messages.asStateFlow()
     override val callLogs: Flow<List<CallLogEntity>> = _callLogs.asStateFlow()
     override val notifications: Flow<List<AppNotificationEntity>> = _notifications.asStateFlow()
+    override val contacts: Flow<List<ContactEntity>> = _contacts.asStateFlow()
 
     override suspend fun ensureSeeded() {
         if (_assets.value.size < SeedData.initialAssets.size) {
@@ -158,6 +161,14 @@ class FakeMedAssetRepository(
 
     override suspend fun deleteCallLog(callLogId: Int) {
         _callLogs.update { list -> list.filterNot { it.id == callLogId } }
+    }
+
+    override suspend fun addContact(contact: ContactEntity) {
+        _contacts.update { list -> listOf(contact) + list.filterNot { it.id == contact.id } }
+    }
+
+    override suspend fun deleteContact(contactId: String) {
+        _contacts.update { list -> list.filterNot { it.id == contactId } }
     }
 
     override suspend fun markAllNotificationsRead() {
