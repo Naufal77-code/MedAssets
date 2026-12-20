@@ -66,7 +66,7 @@ fun PusatNotifikasiScreen(
 
     val actualNotifications = remember(notifications, isNurse) {
         if (isNurse) {
-            notifications.filter { it.category != "audit" }
+            notifications.filter { it.category == "inventaris" || it.category == "eskalasi" }
         } else {
             notifications
         }
@@ -79,7 +79,6 @@ fun PusatNotifikasiScreen(
             when (selectedCategory) {
                 "Peminjaman" -> actualNotifications.filter { it.category == "inventaris" }
                 "Eskalasi" -> actualNotifications.filter { it.category == "eskalasi" }
-                "Kalibrasi" -> actualNotifications.filter { it.category == "kalibrasi" }
                 else -> actualNotifications
             }
         } else {
@@ -142,11 +141,6 @@ fun PusatNotifikasiScreen(
                             label = "Eskalasi",
                             selected = selectedCategory == "Eskalasi",
                             onClick = { selectedCategory = "Eskalasi" }
-                        )
-                        SelectablePillChip(
-                            label = "Kalibrasi",
-                            selected = selectedCategory == "Kalibrasi",
-                            onClick = { selectedCategory = "Kalibrasi" }
                         )
                     } else {
                         SelectablePillChip(

@@ -85,17 +85,26 @@ fun DaftarAsetAdminScreen(
     var selectedSort by rememberSaveable { mutableStateOf("Skor EM tertinggi") }
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
-    val filters = listOf("Semua", "Risiko Kritis", "Risiko Tinggi", "Risiko Normal", "Layak Pakai", "Perlu Kalibrasi")
+    val filters = listOf(
+        "Semua",
+        "Perlu Tindak Lanjut",
+        "Risiko Kritis",
+        "Risiko Tinggi",
+        "Risiko Normal",
+        "Layak Pakai",
+        "Perlu Kalibrasi"
+    )
     val sortOptions = listOf("Skor EM tertinggi", "Kode Aset", "Nama A-Z")
 
     val filteredAssets = remember(assets, searchQuery, selectedFilter, selectedSort) {
         val base = assets.filter { asset ->
             val matchFilter = when (selectedFilter) {
+                "Perlu Tindak Lanjut" -> asset.statusEnum != AssetStatus.LAYAK
                 "Risiko Kritis" -> asset.riskLevel == RiskLevel.KRITIS
                 "Risiko Tinggi" -> asset.riskLevel == RiskLevel.TINGGI
                 "Risiko Normal" -> asset.riskLevel == RiskLevel.NORMAL
                 "Layak Pakai" -> asset.statusEnum == AssetStatus.LAYAK
-                "Perlu Kalibrasi" -> asset.statusEnum == AssetStatus.KALIBRASI || asset.statusEnum == AssetStatus.RUSAK
+                "Perlu Kalibrasi" -> asset.statusEnum == AssetStatus.KALIBRASI
                 else -> true
             }
             val q = searchQuery.trim().lowercase()

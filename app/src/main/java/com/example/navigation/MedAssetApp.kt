@@ -173,6 +173,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
     val activeCall by viewModel.activeCall.collectAsStateWithLifecycle()
 
     val unreadNotifications = remember(notifications) { notifications.count { !it.isRead } }
+    val nurseUnreadNotifications = remember(notifications) {
+        notifications.count { !it.isRead && (it.category == "inventaris" || it.category == "eskalasi") }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -343,7 +346,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         prefs = prefs,
                         assets = assets,
                         borrowRequests = borrowRequests,
-                        unreadNotifications = unreadNotifications,
+                        unreadNotifications = nurseUnreadNotifications,
                         onCallAtem = {
                             viewModel.startCall(defaultTechnicians.first())
                             navController.navigate(Routes.ACTIVE_CALL)
@@ -405,9 +408,11 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         ?: assets.firstOrNull { it.isBackupAvailable }
                         ?: assets.firstOrNull()
                     if (asset != null) {
+                        val hasActiveBorrow = borrowRequests.any { it.assetCode == asset.code }
                         AjukanPeminjamanAsetScreen(
                             asset = asset,
                             prefs = prefs,
+                            hasActiveBorrow = hasActiveBorrow,
                             onBack = { navController.popBackStack() },
                             onSubmit = { target, borrower, dest, duration, reason ->
                                 viewModel.submitBorrowRequest(target, borrower, dest, duration, reason)
@@ -428,7 +433,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
-                        showBackButton = true,
+                        showBackButton = false,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(Routes.NURSE_HOME) {
@@ -673,7 +678,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 composable(Routes.ADMIN_EXPORT) {
                     EksporLaporanAuditScreen(
                         assets = assets,
-                        showBackButton = true,
+                        showBackButton = false,
                         onBack = { navController.popBackStack() },
                         onExport = { period, format, scopes ->
                             viewModel.exportReport(context, period, format, scopes)
@@ -701,7 +706,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                 composable(Routes.ADMIN_SETTINGS) {
                     PengaturanAdminScreen(
                         prefs = prefs,
-                        showBackButton = true,
+                        showBackButton = false,
                         onBack = { navController.popBackStack() },
                         onUpdateProfile = viewModel::updateAdminProfile,
                         onToggleAuditReminder = viewModel::setAdminAuditReminder,
@@ -1062,6 +1067,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
             }
         }
 
+        val isChatRoute = currentRoute == Routes.CHAT_THREAD || currentRoute == Routes.TECH_CHAT_THREAD
         AnimatedVisibility(
             visible = toastMessage != null,
             enter = fadeIn(),
@@ -1069,7 +1075,13 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = if (showNurseBottomBar || showAdminBottomBar || showTechBottomBar) 88.dp else 28.dp)
+                .padding(
+                    bottom = when {
+                        isChatRoute -> 128.dp
+                        showNurseBottomBar || showAdminBottomBar || showTechBottomBar -> 88.dp
+                        else -> 28.dp
+                    }
+                )
         ) {
             FloatingToastBanner(message = toastMessage)
         }

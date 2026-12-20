@@ -56,6 +56,7 @@ import com.example.data.AppPreferences
 import com.example.data.AssetStatus
 import com.example.data.MedicalAssetEntity
 import com.example.data.RiskLevel
+import com.example.ui.components.AssetStatusPill
 import com.example.ui.components.AssetThumbnail
 import com.example.ui.components.MedAssetLogoMark
 import com.example.ui.components.RolePillBadge
@@ -284,7 +285,7 @@ fun BerandaAdminScreen(
                         iconFg = c.onYellowContainer,
                         value = followUpCount.toString(),
                         label = "Perlu Tindak Lanjut",
-                        onClick = { onOpenAssets("Perlu Kalibrasi") },
+                        onClick = { onOpenAssets("Perlu Tindak Lanjut") },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -396,17 +397,7 @@ fun BerandaAdminScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Surface(
-                                shape = CircleShape,
-                                color = c.onGreenContainer
-                            ) {
-                                Text(
-                                    text = asset.statusEnum.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            AssetStatusPill(status = asset.statusEnum, solidStyle = true)
                         }
                     }
                 }

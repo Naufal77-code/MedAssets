@@ -119,6 +119,7 @@ fun DaftarChatTeleponScreen(
             ContextualTopBar(
                 title = "Chat & Telepon",
                 subtitle = "Perawat Ruang ${unitSubtitle.removePrefix("Unit ")}",
+                showBack = showBackButton,
                 onBack = onBack,
                 trailing = {
                     IconButton(onClick = {

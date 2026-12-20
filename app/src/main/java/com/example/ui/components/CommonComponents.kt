@@ -281,6 +281,7 @@ fun ContextualTopBar(
     title: String,
     subtitle: String? = null,
     leadingIcon: ImageVector? = null,
+    showBack: Boolean = true,
     onBack: () -> Unit,
     trailing: @Composable (() -> Unit)? = null
 ) {
@@ -290,16 +291,18 @@ fun ContextualTopBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = if (showBack) 8.dp else 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                if (showBack) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
                 if (leadingIcon != null) {
                     Box(

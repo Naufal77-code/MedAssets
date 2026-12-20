@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import com.example.ui.theme.MonoSmallStyle
 fun AjukanPeminjamanAsetScreen(
     asset: MedicalAssetEntity,
     prefs: AppPreferences,
+    hasActiveBorrow: Boolean = false,
     onBack: () -> Unit,
     onSubmit: (MedicalAssetEntity, String, String, String, String) -> Unit,
     onCallWarehouse: (String) -> Unit,
@@ -64,9 +66,9 @@ fun AjukanPeminjamanAsetScreen(
     BackHandler(onBack = onBack)
     val c = MedAssetTheme.colors
     val borrowerText = "${prefs.nurseName} (${prefs.staffId})"
-    var destination by remember { mutableStateOf(HospitalOptions.borrowDestinations.first()) }
-    var duration by remember { mutableStateOf(HospitalOptions.borrowDurations.first()) }
-    var reason by remember {
+    var destination by rememberSaveable { mutableStateOf(HospitalOptions.borrowDestinations.first()) }
+    var duration by rememberSaveable { mutableStateOf(HospitalOptions.borrowDurations.first()) }
+    var reason by rememberSaveable {
         mutableStateOf("Pengganti sementara untuk Ventilator AST-001 yang sedang mengalami gangguan sirkuit.")
     }
 
@@ -112,7 +114,7 @@ fun AjukanPeminjamanAsetScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0
+                                val isReady = asset.isBackupAvailable && asset.backupUnitsCount > 0 && !hasActiveBorrow
                                 Surface(
                                     shape = CircleShape,
                                     color = if (isReady) c.greenContainer else c.blueContainer
@@ -246,6 +248,7 @@ fun AjukanPeminjamanAsetScreen(
 
                     Button(
                         onClick = { onSubmit(asset, borrowerText, destination, duration, reason) },
+                        enabled = asset.backupUnitsCount > 0,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -258,10 +261,13 @@ fun AjukanPeminjamanAsetScreen(
                     ) {
                         Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Kirim Pengajuan Peminjaman", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = if (asset.backupUnitsCount > 0) "Kirim Pengajuan Peminjaman" else "Stok Cadangan Sedang Kosong",
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
 
-                    if (onReturnAsset != null) {
+                    if (hasActiveBorrow && onReturnAsset != null) {
                         OutlinedButton(
                             onClick = {
                                 onReturnAsset(asset.code)

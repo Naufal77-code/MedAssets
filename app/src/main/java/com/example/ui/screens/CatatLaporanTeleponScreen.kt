@@ -106,6 +106,7 @@ fun CatatLaporanTeleponScreen(
     ) {
         ContextualTopBar(
             title = "Catat Laporan Telepon",
+            showBack = showBackButton,
             onBack = onBack,
             trailing = {
                 Surface(

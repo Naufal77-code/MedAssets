@@ -1,6 +1,8 @@
 package com.example.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Implementasi konkret #1 dari [MedAssetRepository]: sumber data lokal Room (offline-first).
@@ -10,6 +12,10 @@ class LocalMedAssetRepository(
     private val dao: MedAssetDao
 ) : MedAssetRepository {
 
+    companion object {
+        private val seedMutex = Mutex()
+    }
+
     override val allAssets: Flow<List<MedicalAssetEntity>> = dao.observeAllAssets()
     override val borrowRequests: Flow<List<BorrowRequestEntity>> = dao.observeBorrowRequests()
     override val allMessages: Flow<List<ChatMessageEntity>> = dao.observeAllMessages()
@@ -17,12 +23,14 @@ class LocalMedAssetRepository(
     override val notifications: Flow<List<AppNotificationEntity>> = dao.observeNotifications()
 
     override suspend fun ensureSeeded() {
-        if (dao.getAssetCount() < SeedData.initialAssets.size) {
-            dao.insertAssets(SeedData.initialAssets)
-            dao.insertMessages(SeedData.initialMessages)
-            dao.insertCallLogs(SeedData.initialCallLogs)
-            dao.insertNotifications(SeedData.initialNotifications)
-            dao.insertMaintenanceLogs(SeedData.initialMaintenanceLogs)
+        seedMutex.withLock {
+            if (dao.getAssetCount() < SeedData.initialAssets.size) {
+                dao.insertAssets(SeedData.initialAssets)
+                dao.insertMessages(SeedData.initialMessages)
+                dao.insertCallLogs(SeedData.initialCallLogs)
+                dao.insertNotifications(SeedData.initialNotifications)
+                dao.insertMaintenanceLogs(SeedData.initialMaintenanceLogs)
+            }
         }
     }
 
