@@ -52,6 +52,9 @@ interface MedAssetDao {
     @Query("DELETE FROM chat_messages WHERE id = :messageId")
     suspend fun deleteMessage(messageId: Int)
 
+    @Query("DELETE FROM chat_messages WHERE technicianId = :technicianId")
+    suspend fun deleteMessagesForTechnician(technicianId: String)
+
     @Query("UPDATE chat_messages SET text = :newText, isEdited = 1 WHERE id = :messageId")
     suspend fun updateMessageText(messageId: Int, newText: String)
 
@@ -66,6 +69,9 @@ interface MedAssetDao {
 
     @Query("SELECT * FROM call_logs ORDER BY createdAt DESC")
     fun observeCallLogs(): Flow<List<CallLogEntity>>
+
+    @Query("DELETE FROM call_logs WHERE id = :callLogId")
+    suspend fun deleteCallLog(callLogId: Int)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCallLogs(logs: List<CallLogEntity>)

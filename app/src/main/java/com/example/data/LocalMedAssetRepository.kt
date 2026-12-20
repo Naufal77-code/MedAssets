@@ -112,12 +112,17 @@ class LocalMedAssetRepository(
 
     override suspend fun deleteMessage(messageId: Int) = dao.deleteMessage(messageId)
 
+    override suspend fun deleteMessagesForTechnician(technicianId: String) =
+        dao.deleteMessagesForTechnician(technicianId)
+
     override suspend fun editMessage(messageId: Int, newText: String) = dao.updateMessageText(messageId, newText)
 
     override suspend fun markTechnicianMessagesRead(technicianId: String) =
         dao.markTechnicianMessagesRead(technicianId)
 
     override suspend fun addCallLog(log: CallLogEntity) = dao.insertCallLog(log)
+
+    override suspend fun deleteCallLog(callLogId: Int) = dao.deleteCallLog(callLogId)
 
     override suspend fun markAllNotificationsRead() = dao.markAllNotificationsRead()
 

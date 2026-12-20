@@ -466,6 +466,20 @@ class MedAssetViewModel(
         }
     }
 
+    fun clearChatHistory(technicianId: String) {
+        viewModelScope.launch {
+            repository.deleteMessagesForTechnician(technicianId)
+            showToast("Riwayat chat berhasil dihapus")
+        }
+    }
+
+    fun deleteCallLog(callLogId: Int) {
+        viewModelScope.launch {
+            repository.deleteCallLog(callLogId)
+            showToast("Riwayat telepon berhasil dihapus")
+        }
+    }
+
     fun startCall(technician: HospitalTechnician, assetLabel: String = "Ventilator • AST-001 (ICU)") {
         callTimerJob?.cancel()
         _activeCall.value = ActiveCallState(

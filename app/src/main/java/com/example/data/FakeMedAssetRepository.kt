@@ -135,6 +135,10 @@ class FakeMedAssetRepository(
         _messages.update { list -> list.filterNot { it.id == messageId } }
     }
 
+    override suspend fun deleteMessagesForTechnician(technicianId: String) {
+        _messages.update { list -> list.filterNot { it.technicianId == technicianId } }
+    }
+
     override suspend fun editMessage(messageId: Int, newText: String) {
         _messages.update { list ->
             list.map { if (it.id == messageId) it.copy(text = newText, isEdited = true) else it }
@@ -150,6 +154,10 @@ class FakeMedAssetRepository(
     override suspend fun addCallLog(log: CallLogEntity) {
         val withId = if (log.id == 0) log.copy(id = nextId.incrementAndGet()) else log
         _callLogs.update { list -> listOf(withId) + list }
+    }
+
+    override suspend fun deleteCallLog(callLogId: Int) {
+        _callLogs.update { list -> list.filterNot { it.id == callLogId } }
     }
 
     override suspend fun markAllNotificationsRead() {

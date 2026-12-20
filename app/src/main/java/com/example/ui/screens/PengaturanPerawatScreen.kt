@@ -20,11 +20,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,11 +73,16 @@ fun PengaturanPerawatScreen(
     onUpdateUnit: (String) -> Unit,
     onToggleRepairNotif: (Boolean) -> Unit,
     onToggleOfflineCache: (Boolean) -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onSelectLanguage: (String) -> Unit,
     onTestCall: () -> Unit,
     onLogout: () -> Unit
 ) {
     val c = MedAssetTheme.colors
     var showEditSheet by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
+    var infoTitle by remember { mutableStateOf<String?>(null) }
+    var infoBody by remember { mutableStateOf("") }
 
     val (badgeBg, badgeFg) = when (prefs.nurseDutyStatus) {
         "Aktif" -> c.greenContainer to c.onGreenContainer
@@ -303,6 +317,56 @@ fun PengaturanPerawatScreen(
                 }
             }
 
+            // Tampilan Aplikasi
+            SectionCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Tampilan Aplikasi", style = MaterialTheme.typography.titleMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Filled.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column {
+                                Text("Mode Gelap", style = MaterialTheme.typography.titleSmall)
+                                Text("Gunakan tampilan gelap pada aplikasi", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Switch(checked = prefs.darkMode, onCheckedChange = onToggleDarkMode)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NurseLinkRow(Icons.Filled.Language, "Bahasa Aplikasi", prefs.language) { showLanguageSheet = true }
+                }
+            }
+
+            // Informasi Aplikasi
+            SectionCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Informasi Aplikasi", style = MaterialTheme.typography.titleMedium)
+                    NurseLinkRow(Icons.Filled.Info, "Tentang Aplikasi") {
+                        infoTitle = "Tentang Aplikasi"
+                        infoBody = "MedAsset-CMMS Versi 1.0.0 • RS Medika Sejahtera\n\nAplikasi manajemen dan layanan alat medis untuk perawat ruangan dalam memantau ketersediaan alat cadangan, mengajukan peminjaman darurat, menghubungi Teknisi ATEM secara instan, serta melaporkan kendala alat medis (< 10 detik)."
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NurseLinkRow(Icons.Filled.Settings, "Versi Aplikasi", "1.0.0", showArrow = false) {}
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NurseLinkRow(Icons.AutoMirrored.Filled.HelpOutline, "Panduan Penggunaan") {
+                        infoTitle = "Panduan Perawat Ruangan"
+                        infoBody = "1. Cek Alat Cadangan\nPeriksa ketersediaan alat medis cadangan di ruangan Anda dan ajukan peminjaman darurat dengan cepat saat alat utama mengalami kendala.\n\n2. Komunikasi Darurat ATEM\nHubungi Teknisi ATEM secara langsung melalui menu Telepon Darurat atau Chat ATEM untuk eskalasi cepat.\n\n3. Laporan Cepat\nCatat laporan lisan kendala alat dari perawat/ruangan ke teknisi dengan mudah."
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NurseLinkRow(Icons.Filled.PrivacyTip, "Kebijakan Privasi") {
+                        infoTitle = "Kebijakan Privasi"
+                        infoBody = "Keamanan Data Ruangan & Peminjaman:\nSeluruh data peminjaman alat medis, riwayat komunikasi perawat dengan Teknisi ATEM, serta laporan gangguan ruangan disimpan secara aman dan terisolasi untuk kebutuhan operasional RS Medika Sejahtera."
+                    }
+                }
+            }
+
             // Logout
             OutlinedButton(
                 onClick = onLogout,
@@ -404,6 +468,86 @@ fun PengaturanPerawatScreen(
                             .height(48.dp)
                     ) { Text("Simpan") }
                 }
+            }
+        }
+    }
+
+    if (showLanguageSheet) {
+        AppModalSheet("Pilih Bahasa Aplikasi", { showLanguageSheet = false }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "Bahasa Indonesia" to "Bahasa standar RS Medika Sejahtera",
+                    "English" to "International JCI accreditation mode"
+                ).forEach { (lang, desc) ->
+                    val selected = prefs.language == lang
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onSelectLanguage(lang)
+                                showLanguageSheet = false
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(lang, style = MaterialTheme.typography.titleSmall)
+                                Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (infoTitle != null) {
+        AppModalSheet(infoTitle ?: "", { infoTitle = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(infoBody, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(
+                    onClick = { infoTitle = null },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) { Text("Mengerti") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NurseLinkRow(icon: ImageVector, title: String, trailingText: String? = null, showArrow: Boolean = true, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!trailingText.isNullOrBlank()) {
+                Text(trailingText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (showArrow) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }

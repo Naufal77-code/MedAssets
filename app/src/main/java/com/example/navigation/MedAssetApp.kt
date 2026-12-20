@@ -156,6 +156,7 @@ private val techTabs = listOf(
     BottomNavTab(Routes.TECH_HOME, "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
     BottomNavTab(Routes.TECH_ASSETS, "Aset", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
     BottomNavTab(Routes.TECH_PHONE_REPORT, "Lapor", Icons.Filled.Warning, Icons.Outlined.Warning),
+    BottomNavTab(Routes.TECH_CHAT_LIST, "Chat", Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
     BottomNavTab(Routes.TECH_SETTINGS, "Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -227,6 +228,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
         Routes.TECH_HOME,
         Routes.TECH_ASSETS,
         Routes.TECH_PHONE_REPORT,
+        Routes.TECH_CHAT_LIST,
         Routes.TECH_SETTINGS
     )
 
@@ -448,7 +450,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onStartCall = { tech ->
                             viewModel.startCall(tech)
                             navController.navigate(Routes.ACTIVE_CALL)
-                        }
+                        },
+                        onClearChat = viewModel::clearChatHistory,
+                        onDeleteCallLog = viewModel::deleteCallLog
                     )
                 }
 
@@ -560,6 +564,8 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onUpdateUnit = viewModel::updateNurseUnit,
                         onToggleRepairNotif = viewModel::setNurseRepairNotif,
                         onToggleOfflineCache = viewModel::setNurseOfflineCache,
+                        onToggleDarkMode = viewModel::setDarkMode,
+                        onSelectLanguage = viewModel::setLanguage,
                         onTestCall = {
                             viewModel.startCall(defaultTechnicians.first())
                             navController.navigate(Routes.ACTIVE_CALL)
@@ -962,7 +968,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         onCallNurse = { nurse ->
                             viewModel.startNurseCall(nurse)
                             navController.navigate(Routes.TECH_ACTIVE_CALL)
-                        }
+                        },
+                        onClearChat = viewModel::clearChatHistory,
+                        onDeleteCallLog = viewModel::deleteCallLog
                     )
                 }
 

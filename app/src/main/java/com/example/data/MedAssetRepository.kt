@@ -48,10 +48,12 @@ interface MedAssetRepository {
 
     suspend fun sendMessage(message: ChatMessageEntity)
     suspend fun deleteMessage(messageId: Int)
+    suspend fun deleteMessagesForTechnician(technicianId: String)
     suspend fun editMessage(messageId: Int, newText: String)
     suspend fun markTechnicianMessagesRead(technicianId: String)
 
     suspend fun addCallLog(log: CallLogEntity)
+    suspend fun deleteCallLog(callLogId: Int)
 
     suspend fun markAllNotificationsRead()
     suspend fun markNotificationRead(id: String)

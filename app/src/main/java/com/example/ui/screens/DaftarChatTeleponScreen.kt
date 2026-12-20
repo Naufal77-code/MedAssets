@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,8 +25,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddIcCall
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,6 +39,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,8 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.data.CallLogEntity
 import com.example.data.ChatMessageEntity
@@ -64,13 +72,17 @@ fun DaftarChatTeleponScreen(
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onOpenThread: (HospitalTechnician) -> Unit,
-    onStartCall: (HospitalTechnician) -> Unit
+    onStartCall: (HospitalTechnician) -> Unit,
+    onClearChat: (String) -> Unit = {},
+    onDeleteCallLog: (Int) -> Unit = {}
 ) {
     val c = MedAssetTheme.colors
     var activeTab by rememberSaveable { mutableStateOf("chat") }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showTechnicianPicker by remember { mutableStateOf(false) }
+    var chatTechToDelete by remember { mutableStateOf<HospitalTechnician?>(null) }
+    var callLogToDelete by remember { mutableStateOf<CallLogEntity?>(null) }
 
     val unreadChatCount = remember(messages) {
         defaultTechnicians.count { tech ->
@@ -130,13 +142,17 @@ fun DaftarChatTeleponScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                                .background(
+                                    if (searchVisible) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainer
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (searchVisible) Icons.Filled.Close else Icons.Filled.Search,
                                 contentDescription = "Cari riwayat",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = if (searchVisible) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -222,70 +238,74 @@ fun DaftarChatTeleponScreen(
                         val threadMessages = messages.filter { it.technicianId == tech.id }
                         val latest = threadMessages.lastOrNull()
                         val hasUnread = threadMessages.any { !it.isFromNurse && !it.isRead }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenThread(tech) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        SwipeableActionRow(
+                            onDelete = { chatTechToDelete = tech }
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenThread(tech) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (hasUnread) MaterialTheme.colorScheme.secondaryContainer
-                                            else MaterialTheme.colorScheme.surfaceContainer
-                                        ),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Engineering,
-                                        contentDescription = null,
-                                        tint = if (hasUnread) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = "${tech.name} (${tech.roleLabel})",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = latest?.text ?: "Mulai percakapan dengan teknisi...",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = latest?.timeLabel ?: "-",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (hasUnread) {
                                     Box(
                                         modifier = Modifier
-                                            .size(10.dp)
+                                            .size(44.dp)
                                             .clip(CircleShape)
-                                            .background(c.greenSolid)
+                                            .background(
+                                                if (hasUnread) MaterialTheme.colorScheme.secondaryContainer
+                                                else MaterialTheme.colorScheme.surfaceContainer
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Engineering,
+                                            contentDescription = null,
+                                            tint = if (hasUnread) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = "${tech.name} (${tech.roleLabel})",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = latest?.text ?: "Mulai percakapan dengan teknisi...",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = latest?.timeLabel ?: "-",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    if (hasUnread) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(c.greenSolid)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -297,63 +317,67 @@ fun DaftarChatTeleponScreen(
                     items(filteredCalls, key = { it.id }) { log ->
                         val tech = defaultTechnicians.firstOrNull { it.id == log.technicianId }
                             ?: defaultTechnicians.first()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        SwipeableActionRow(
+                            onDelete = { callLogToDelete = log }
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainer),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Text(
-                                        text = log.technicianInitials,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = "${log.technicianName} (${log.roleLabel})",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = if (log.isOutgoing) Icons.AutoMirrored.Filled.CallMade else Icons.AutoMirrored.Filled.CallReceived,
-                                            contentDescription = null,
-                                            tint = if (log.isOutgoing) MaterialTheme.colorScheme.primary else c.greenSolid,
-                                            modifier = Modifier.size(14.dp)
-                                        )
                                         Text(
-                                            text = "${log.timeLabel} • ${log.durationLabel}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            text = log.technicianInitials,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     }
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = "${log.technicianName} (${log.roleLabel})",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (log.isOutgoing) Icons.AutoMirrored.Filled.CallMade else Icons.AutoMirrored.Filled.CallReceived,
+                                                contentDescription = null,
+                                                tint = if (log.isOutgoing) MaterialTheme.colorScheme.primary else c.greenSolid,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = "${log.timeLabel} • ${log.durationLabel}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
                                 }
-                            }
-                            IconButton(onClick = { onStartCall(tech) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Call,
-                                    contentDescription = "Telepon ulang ${log.technicianName}",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                                IconButton(onClick = { onStartCall(tech) }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Call,
+                                        contentDescription = "Telepon ulang ${log.technicianName}",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -420,6 +444,119 @@ fun DaftarChatTeleponScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (chatTechToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { chatTechToDelete = null },
+            title = { Text("Hapus Pesan") },
+            text = {
+                Text("Hapus pesan dengan ${chatTechToDelete?.name}? Jika dihapus, pesan sebelumnya tidak dapat dipulihkan.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val tech = chatTechToDelete
+                    chatTechToDelete = null
+                    if (tech != null) onClearChat(tech.id)
+                }) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { chatTechToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    if (callLogToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { callLogToDelete = null },
+            title = { Text("Hapus Panggilan") },
+            text = {
+                Text("Hapus panggilan dengan ${callLogToDelete?.technicianName}? Jika dihapus, panggilan sebelumnya tidak dapat dipulihkan.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val log = callLogToDelete
+                    callLogToDelete = null
+                    if (log != null) onDeleteCallLog(log.id)
+                }) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { callLogToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SwipeableActionRow(
+    onDelete: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    var offsetX by remember { mutableStateOf(0f) }
+    val density = LocalDensity.current
+    val revealWidth = with(density) { 88.dp.toPx() }
+    val c = MedAssetTheme.colors
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(c.redContainer)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(end = 20.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            IconButton(
+                onClick = {
+                    offsetX = 0f
+                    onDelete()
+                },
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Hapus",
+                    tint = MaterialTheme.colorScheme.onError,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.toInt(), 0) }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            offsetX = (offsetX + dragAmount).coerceIn(-revealWidth, 0f)
+                        },
+                        onDragEnd = {
+                            if (offsetX < -revealWidth / 2f) {
+                                offsetX = -revealWidth
+                            } else {
+                                offsetX = 0f
+                            }
+                        }
+                    )
+                },
+            color = c.surfaceCard
+        ) {
+            content()
         }
     }
 }

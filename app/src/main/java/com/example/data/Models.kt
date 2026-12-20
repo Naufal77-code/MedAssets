@@ -125,10 +125,21 @@ fun MedicalAssetEntity.calibrationAlert(nowMillis: Long = System.currentTimeMill
 fun resolveAssetDrawable(imageKey: String): Int {
     val k = imageKey.trim().lowercase()
     return when {
-        k.contains("ventilator") || k.contains("anestesi") -> R.drawable.img_ventilator_1797666887821
-        k.contains("infusion") || k.contains("infus") || k.contains("syringe") || k.contains("nebulizer") -> R.drawable.img_infusion_pump_1797666888357
+        k.contains("mesin anestesi") || k.contains("anestesi") -> R.drawable.img_mesin_anestesi
+        k.contains("ventilator") -> R.drawable.img_ventilator_1797666887821
         k.contains("defibrillator") || k.contains("defib") -> R.drawable.img_defibrillator_1797666888738
+        k.contains("inkubator") -> R.drawable.img_inkubator_bayi
+        k.contains("infusion") || k.contains("infus") || k.contains("syringe") -> R.drawable.img_infusion_pump_1797666888357
+        k.contains("nebulizer") -> R.drawable.img_nebulizer
+        k.contains("usg") -> R.drawable.img_usg_diagnostik
+        k.contains("fetal") || k.contains("ctg") -> R.drawable.img_fetal_monitor
         k.contains("ecg") || k.contains("ekg") || k.contains("elektrokardiograf") -> R.drawable.img_ecg_machine_1797666888721
+        k.contains("hematology") || k.contains("analyzer") -> R.drawable.img_hematology_analyzer
+        k.contains("tensimeter") -> R.drawable.img_tensimeter_digital
+        k.contains("centrifuge") -> R.drawable.img_centrifuge
+        k.contains("lampu") -> R.drawable.img_lampu_pemeriksaan
+        k.contains("timbangan") -> R.drawable.img_timbangan_pasien_digital
+        k.contains("patient monitor") || k.contains("monitor") -> R.drawable.img_patient_monitor_1797666888411
         else -> R.drawable.img_patient_monitor_1797666888411
     }
 }
