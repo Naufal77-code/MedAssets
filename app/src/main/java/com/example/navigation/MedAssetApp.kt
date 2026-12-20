@@ -243,6 +243,23 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
         currentRoute == Routes.ACTIVE_CALL ||
         currentRoute == Routes.TECH_ACTIVE_CALL
 
+    fun navigateBottomTab(homeRoute: String, targetRoute: String) {
+        if (targetRoute == homeRoute) {
+            val popped = navController.popBackStack(homeRoute, inclusive = false)
+            if (!popped) {
+                navController.navigate(homeRoute) {
+                    launchSingleTop = true
+                }
+            }
+        } else {
+            navController.navigate(targetRoute) {
+                popUpTo(homeRoute) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -254,11 +271,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             tabs = nurseTabs,
                             currentRoute = currentRoute ?: Routes.NURSE_HOME,
                             onSelect = { target ->
-                                navController.navigate(target) {
-                                    popUpTo(Routes.NURSE_HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navigateBottomTab(Routes.NURSE_HOME, target)
                             }
                         )
                     }
@@ -272,11 +285,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 } else {
                                     target
                                 }
-                                navController.navigate(actualTarget) {
-                                    popUpTo(Routes.ADMIN_HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navigateBottomTab(Routes.ADMIN_HOME, actualTarget)
                             }
                         )
                     }
@@ -290,11 +299,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                                 } else {
                                     target
                                 }
-                                navController.navigate(actualTarget) {
-                                    popUpTo(Routes.TECH_HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navigateBottomTab(Routes.TECH_HOME, actualTarget)
                             }
                         )
                     }
@@ -355,7 +360,7 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                             navController.navigate(Routes.chatThreadRoute(defaultTechnicians.first().id))
                         },
                         onOpenHistory = {
-                            navController.navigate(Routes.NURSE_CHAT_LIST)
+                            navigateBottomTab(Routes.NURSE_HOME, Routes.NURSE_CHAT_LIST)
                         },
                         onOpenBackupDetail = { code ->
                             navController.navigate(Routes.borrowRoute(code))
@@ -433,13 +438,9 @@ fun MedAssetApp(viewModel: MedAssetViewModel) {
                         messages = messages,
                         callLogs = callLogs,
                         unitSubtitle = prefs.nurseUnit,
-                        showBackButton = false,
+                        showBackButton = true,
                         onBack = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(Routes.NURSE_HOME) {
-                                    popUpTo(Routes.NURSE_HOME) { inclusive = true }
-                                }
-                            }
+                            navigateBottomTab(Routes.NURSE_HOME, Routes.NURSE_HOME)
                         },
                         onOpenThread = { tech ->
                             navController.navigate(Routes.chatThreadRoute(tech.id))
